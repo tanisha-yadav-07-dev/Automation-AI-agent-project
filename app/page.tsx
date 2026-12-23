@@ -1,24 +1,177 @@
 "use client";
+
 import { useState } from "react";
+
 type WorkflowId = "invoice" | "matching" | "operations";
-type RunResult = { workflow:string; summary:string; metrics:{label:string;value:string}[]; findings:{id:string;severity:"high"|"medium"|"info";title:string;detail:string;action:string}[]; trace:string[]; demo:true };
-const workflows:{id:WorkflowId;number:string;title:string;description:string;value:string;icon:string;tags:string[]}[]=[
-{id:"invoice",number:"01",title:"Invoice-to-payment agent",description:"Track unpaid invoices, identify overdue balances and prepare context-aware payment reminders.",value:"Reduce time spent chasing payments",icon:"↗",tags:["Receivables","Payment follow-up"]},
-{id:"matching",number:"02",title:"Purchase order matching",description:"Compare supplier invoices with purchase orders and flag duplicates, amount differences and missing references.",value:"Catch discrepancies before approval",icon:"⇄",tags:["Accounts payable","Controls"]},
-{id:"operations",number:"03",title:"Daily operations agent",description:"Review business records for missing information, overdue work and inconsistent statuses.",value:"See exceptions without checking every app",icon:"◷",tags:["Operations","Exception review"]}
+type RunResult = {
+  workflow: string;
+  summary: string;
+  metrics: { label: string; value: string }[];
+  findings: { id: string; severity: "high" | "medium" | "info"; title: string; detail: string; action: string }[];
+  trace: string[];
+  demo: true;
+};
+
+const workflows: { id: WorkflowId; title: string; description: string; label: string }[] = [
+  { id: "invoice", title: "Invoice follow-up", description: "Find overdue invoices and prepare payment reminders.", label: "Receivables" },
+  { id: "matching", title: "Invoice matching", description: "Match supplier invoices to purchase orders and flag differences.", label: "Accounts payable" },
+  { id: "operations", title: "Daily operations", description: "Find overdue tasks and incomplete business records.", label: "Operations" },
 ];
-const tones=["Professional","Friendly","Concise","Firm"] as const;
-function Icon({name}:{name:string}){const p:Record<string,React.ReactNode>={spark:<><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z"/></>,shield:<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></>,lock:<><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></>,arrow:<><path d="M5 12h14M13 6l6 6-6 6"/></>,check:<path d="m5 12 4 4L19 6"/>,clock:<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,message:<><path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.6A8.4 8.4 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5Z"/></>};return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{p[name]??p.spark}</svg>}
-export default function Dashboard(){
-const[active,setActive]=useState<WorkflowId>("invoice");const[result,setResult]=useState<RunResult|null>(null);const[running,setRunning]=useState(false);const[error,setError]=useState("");const[tone,setTone]=useState("Professional");const[channel,setChannel]=useState<"email"|"whatsapp">("email");const[draft,setDraft]=useState("");const[drafting,setDrafting]=useState(false);
-const selected=workflows.find(w=>w.id===active)!;
-async function runWorkflow(id:WorkflowId){setActive(id);setRunning(true);setResult(null);setError("");try{const r=await fetch("/api/operations/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({workflow:id})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Workflow failed");setResult(d)}catch(e){setError(e instanceof Error?e.message:"Unexpected error")}finally{setRunning(false)}}
-async function createDraft(){setDrafting(true);setError("");try{const r=await fetch("/api/operations/draft",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({channel,tone:tone.toLowerCase(),recipient:"Jordan",company:"Northstar Studio",invoice:"INV-2048",amount:"£680.00",dueDate:"18 December 2026"})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Draft failed");setDraft(d.message)}catch(e){setError(e instanceof Error?e.message:"Unexpected error")}finally{setDrafting(false)}}
-return <main className="shell"><aside className="sidebar"><a className="brand" href="/"><span className="brand-symbol"><Icon name="spark"/></span>workmate<span className="brand-period">.</span></a><div className="workspace"><div className="workspace-avatar">N</div><div><strong>Northstar workspace</strong><small>Sample business</small></div><span className="workspace-more">⌄</span></div><p className="side-label">WORKSPACE</p><nav className="navigation"><a className="nav-link selected" href="#overview">Overview</a><a className="nav-link" href="#automations">Automations</a><a className="nav-link" href="#communications">Communication agent</a><a className="nav-link" href="#activity">Activity & evidence</a></nav><div className="sidebar-bottom"><div className="trust-card"><Icon name="shield"/><div><strong>Owner-controlled</strong><small>Sample mode · no live accounts connected</small></div></div><div className="user-row"><div className="user-avatar">T</div><div><strong>Workspace owner</strong><small>Demo access</small></div></div></div></aside>
-<section className="main"><header className="topbar"><div className="crumb">Workspace <span>/</span> <strong>Overview</strong></div><div className="top-actions"><span className="demo-badge"><i/> LIVE DEMO DATA</span><button className="avatar" aria-label="Workspace profile">T</button></div></header><div className="content" id="overview">
-<section className="hero"><div><p className="eyebrow">YOUR BUSINESS, LESS MANUAL WORK</p><h1>Let routine work<br/><em>run itself.</em></h1><p className="hero-copy">Business agents and dependable automations for the work that keeps your business moving. Start with sample data. Connect your tools only when you're ready.</p><div className="hero-actions"><a className="button-primary" href="#automations">Explore automations <Icon name="arrow"/></a><span className="privacy-note"><Icon name="lock"/> No account connection required to try</span></div></div><div className="hero-visual"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="core"><Icon name="spark"/></div><div className="node node-invoice">Invoice</div><div className="node node-check">Verify</div><div className="node node-report">Report</div><div className="visual-caption"><span className="pulse"/> Agent monitoring workflow<small>Owner approval stays in control</small></div></div></section>
-<section className="section-block" id="automations"><div className="section-heading"><div><p className="eyebrow">WORKFLOWS THAT DO THE WORK</p><h2>Your business automations</h2><p>Choose a workflow to inspect its findings and execution trace.</p></div><span className="section-count">03 AUTOMATIONS</span></div><div className="workflow-grid">{workflows.map(w=><button key={w.id} className={"workflow-card "+(active===w.id?"chosen":"")} onClick={()=>{setActive(w.id);setResult(null);setError("")}}><div className="card-top"><span className="card-number">{w.number}</span><span className="card-icon">{w.icon}</span></div><h3>{w.title}</h3><p>{w.description}</p><div className="tag-row">{w.tags.map(t=><span key={t}>{t}</span>)}</div><div className="card-footer"><span>{w.value}</span><span className="card-arrow"><Icon name="arrow"/></span></div></button>)}</div></section>
-<section className="workbench"><div className="section-heading compact"><div><p className="eyebrow">WORKFLOW WORKBENCH</p><h2>{selected.title}</h2><p>Run a controlled demonstration against seeded records.</p></div><button className="button-primary run-button" onClick={()=>runWorkflow(active)} disabled={running}>{running?"Running checks…":"Run automation"} <Icon name="arrow"/></button></div>{error&&<div className="error-banner" role="alert">{error}</div>}{!result&&!running&&<div className="empty-state"><div className="empty-icon"><Icon name="spark"/></div><strong>Ready to inspect this workflow</strong><p>Run the sample to see calculations, exceptions and the agent's audit trace. No external service is contacted.</p></div>}{running&&<div className="empty-state"><div className="spinner"/><strong>Checking sample records</strong><p>Validating data and evaluating deterministic business rules.</p></div>}{result&&<div className="result-area"><div className="result-summary"><div><span className="result-kicker">RUN COMPLETE · DEMONSTRATION</span><h3>{result.summary}</h3></div><span className="success-mark"><Icon name="check"/></span></div><div className="result-metrics">{result.metrics.map(m=><div key={m.label}><small>{m.label}</small><strong>{m.value}</strong></div>)}</div><div className="findings"><div className="findings-heading"><strong>Findings requiring attention</strong><span>{result.findings.length} findings</span></div>{result.findings.map(f=><article className="finding" key={f.id}><span className={"severity "+f.severity}/><div><strong>{f.title}</strong><p>{f.detail}</p><small>{f.action}</small></div><span className={"severity-label "+f.severity}>{f.severity}</span></article>)}</div><div className="trace"><strong>Execution trace</strong>{result.trace.map((line,i)=><div key={i}><span>{String(i+1).padStart(2,"0")}</span>{line}</div>)}</div><p className="result-footnote">Sample-only execution. No invoices, payments, customer records or external messages were changed.</p></div>}</section>
-<section className="communication-section" id="communications"><div className="communication-intro"><p className="eyebrow">PERSONALIZED COMMUNICATION</p><h2>Replies that sound<br/>like your business.</h2><p>Prepare a payment reminder in your preferred tone. This demo uses server-side tone templates; a model provider is not connected. Review before sending through a connected provider.</p><div className="channel-note"><Icon name="lock"/> Sending is disabled in this demo. No WhatsApp or email account is connected.</div></div><div className="composer"><div className="composer-head"><div><span className="composer-icon"><Icon name="message"/></span><div><strong>Payment reminder agent</strong><small>Personalized draft · sample invoice</small></div></div><span className="draft-label">DRAFT ONLY</span></div><div className="composer-fields"><label>CHANNEL<select value={channel} onChange={e=>{setChannel(e.target.value as "email"|"whatsapp");setDraft("")}}><option value="email">Email</option><option value="whatsapp">WhatsApp</option></select></label><label>REPLY TONE<select value={tone} onChange={e=>{setTone(e.target.value);setDraft("")}}>{tones.map(t=><option key={t}>{t}</option>)}</select></label></div><div className="context-box"><span>MESSAGE CONTEXT</span><p>Jordan · Northstar Studio · Invoice INV-2048 · £680.00 · Due 18 Dec 2026</p></div><button className="button-primary generate-button" onClick={createDraft} disabled={drafting}>{drafting?"Preparing draft…":"Generate personalized draft"} <Icon name="arrow"/></button>{draft&&<div className="draft-output"><div><strong>Prepared message</strong><span>Not sent</span></div><p>{draft}</p><button onClick={()=>navigator.clipboard?.writeText(draft)}>Copy draft</button></div>}</div></section>
-<section className="trust-strip" id="activity"><div><Icon name="shield"/><strong>Evidence before action</strong><span>Show source records, calculations and exceptions.</span></div><div><Icon name="lock"/><strong>Least privilege</strong><span>Start with sample data and read-only access.</span></div><div><Icon name="check"/><strong>Owner approval</strong><span>External actions require explicit authorization.</span></div></section><footer className="footer"><span>WORKMATE · BUSINESS OPERATIONS AGENTS</span><span>Proof-of-work · sample data only · no live integrations</span></footer>
-</div></section></main>}
+
+const tones = ["Professional", "Friendly", "Concise", "Firm"] as const;
+
+function Arrow() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
+}
+
+export default function Dashboard() {
+  const [active, setActive] = useState<WorkflowId>("invoice");
+  const [result, setResult] = useState<RunResult | null>(null);
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState("");
+  const [tone, setTone] = useState("Professional");
+  const [channel, setChannel] = useState<"email" | "whatsapp">("email");
+  const [draft, setDraft] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const selected = workflows.find((workflow) => workflow.id === active)!;
+
+  async function runWorkflow(id: WorkflowId) {
+    setActive(id);
+    setRunning(true);
+    setResult(null);
+    setError("");
+    try {
+      const response = await fetch("/api/operations/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ workflow: id }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Workflow failed");
+      setResult(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unexpected error");
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  async function createDraft() {
+    setDrafting(true);
+    setError("");
+    try {
+      const response = await fetch("/api/operations/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          channel,
+          tone: tone.toLowerCase(),
+          recipient: "Jordan",
+          company: "Northstar Studio",
+          invoice: "INV-2048",
+          amount: "£680.00",
+          dueDate: "18 December 2026",
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Draft failed");
+      setDraft(data.message);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unexpected error");
+    } finally {
+      setDrafting(false);
+    }
+  }
+
+  return (
+    <main className="page-shell">
+      <header className="site-header">
+        <a className="brand" href="/" aria-label="Workmate home">workmate<span>.</span></a>
+        <span className="demo-pill"><i /> Sample workspace</span>
+      </header>
+
+      <section className="hero">
+        <div className="hero-copy">
+          <span className="eyebrow">BUSINESS AUTOMATION</span>
+          <h1>Less admin.<br /><em>More time.</em></h1>
+          <p>Small business workflows, handled with clear checks and your approval.</p>
+          <a className="primary-button" href="#automations">Explore automations <Arrow /></a>
+        </div>
+        <div className="hero-note" aria-label="Sample mode information">
+          <span className="note-mark">✓</span>
+          <strong>Try it with sample data</strong>
+          <span>No accounts connected. Nothing gets sent or paid.</span>
+        </div>
+      </section>
+
+      <section className="section" id="automations">
+        <div className="section-title">
+          <div><span className="eyebrow">CHOOSE A WORKFLOW</span><h2>What needs doing?</h2></div>
+          <span className="small-count">03 WORKFLOWS</span>
+        </div>
+        <div className="workflow-grid">
+          {workflows.map((workflow, index) => (
+            <button
+              type="button"
+              key={workflow.id}
+              className={`workflow-card ${active === workflow.id ? "is-active" : ""}`}
+              onClick={() => { setActive(workflow.id); setResult(null); setError(""); }}
+              aria-pressed={active === workflow.id}
+            >
+              <span className="card-index">0{index + 1} / {workflow.label}</span>
+              <h3>{workflow.title}</h3>
+              <p>{workflow.description}</p>
+              <span className="card-link">{active === workflow.id ? "Selected" : "View workflow"} <Arrow /></span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="workbench" aria-live="polite">
+        <div className="workbench-heading">
+          <div><span className="eyebrow">WORKFLOW PREVIEW</span><h2>{selected.title}</h2></div>
+          <button className="primary-button" type="button" onClick={() => runWorkflow(active)} disabled={running}>
+            {running ? "Running…" : "Run sample"} <Arrow />
+          </button>
+        </div>
+        {error && <p className="error-message" role="alert">{error}</p>}
+        {!result && <div className="empty-state">{running ? "Checking sample records…" : "Run this workflow to see its findings and checks."}</div>}
+        {result && (
+          <div className="result-area">
+            <div className="result-summary"><strong>{result.summary}</strong><span>Sample run complete</span></div>
+            <div className="metrics-grid">
+              {result.metrics.map((metric) => <div className="metric" key={metric.label}><span>{metric.label}</span><strong>{metric.value}</strong></div>)}
+            </div>
+            <div className="findings-list">
+              <h3>Findings <span>{result.findings.length}</span></h3>
+              {result.findings.map((finding) => (
+                <article className="finding" key={finding.id}>
+                  <i className={`severity ${finding.severity}`} />
+                  <div><strong>{finding.title}</strong><p>{finding.detail}</p><small>{finding.action}</small></div>
+                  <span className="severity-text">{finding.severity}</span>
+                </article>
+              ))}
+            </div>
+            <details className="execution-trace"><summary>Execution details</summary>{result.trace.map((line, index) => <p key={index}>{String(index + 1).padStart(2, "0")}　{line}</p>)}</details>
+            <p className="safe-note">Sample data only. No external records or services were changed.</p>
+          </div>
+        )}
+      </section>
+
+      <section className="message-section" id="messages">
+        <div className="message-intro"><span className="eyebrow">MESSAGE DRAFTS</span><h2>Sound like you.</h2><p>Prepare a payment reminder in your preferred tone.</p></div>
+        <div className="message-panel">
+          <div className="message-controls">
+            <label>Channel<select value={channel} onChange={(event) => { setChannel(event.target.value as "email" | "whatsapp"); setDraft(""); }}><option value="email">Email</option><option value="whatsapp">WhatsApp</option></select></label>
+            <label>Tone<select value={tone} onChange={(event) => { setTone(event.target.value); setDraft(""); }}>{tones.map((item) => <option key={item}>{item}</option>)}</select></label>
+          </div>
+          <button className="primary-button draft-button" type="button" onClick={createDraft} disabled={drafting}>{drafting ? "Preparing…" : "Create draft"} <Arrow /></button>
+          {draft && <div className="draft-result"><div><strong>Draft ready</strong><span>Not sent</span></div><p>{draft}</p><button type="button" onClick={() => navigator.clipboard?.writeText(draft)}>Copy draft</button></div>}
+        </div>
+        <p className="message-disclaimer">Drafts use sample details and server-side templates. Sending is disabled.</p>
+      </section>
+
+      <footer className="footer"><span>WORKMATE</span><span>Sample mode · No live integrations</span></footer>
+    </main>
+  );
+}
