@@ -3,14 +3,14 @@
 :root{--ink:#251914;--muted:#786f68;--line:#35261f;--teal:#08b99d;--teal-dark:#07977f;--cream:#fff7df;--mint:#dff3e8;--paper:#fffaf0;--shadow:4px 5px 0 #2d211b}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:linear-gradient(115deg,#dff3e8 0%,#fff7df 56%,#fff0d4 100%);color:var(--ink);font-family:'DM Sans',Arial,sans-serif}
+body{margin:0;background:linear-gradient(115deg,#dff3e8 0%,#fff7df 56%,#fff0d4 100%);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
 button,a,select{font:inherit}
 button{cursor:pointer}
 a{color:inherit;text-decoration:none}
 button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba(8,185,157,.45);outline-offset:4px}
 .page-shell{max-width:1160px;margin:0 auto;padding:0 34px}
 .site-header{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(53,38,31,.14)}
-.brand{font-family:'Fraunces',Georgia,serif;font-size:25px;font-weight:700;letter-spacing:-1.2px}
+.brand{font-family:'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;font-size:25px;font-weight:700;letter-spacing:-1.2px}
 .brand span{color:var(--teal-dark)}
 .demo-pill{display:flex;align-items:center;gap:8px;font-size:11px;color:#62574e}
 .demo-pill i{width:7px;height:7px;border-radius:50%;background:#0cae8d}
