@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { readJsonLimited } from "@/lib/read-json";
 type Finding={id:string;severity:"high"|"medium"|"info";title:string;detail:string;action:string};
 const invoices=[{id:"INV-2048",customer:"Northstar Studio",amount:680,due:"2026-12-18",paid:0},{id:"INV-2051",customer:"Harbour Works",amount:1240,due:"2026-12-29",paid:500},{id:"INV-2054",customer:"Field & Form",amount:390,due:"2027-01-04",paid:0},{id:"INV-2054",customer:"Field & Form",amount:390,due:"2027-01-04",paid:0}];
 const orders=[{id:"PO-710",supplier:"Apex Supplies",amount:920,reference:"AP-991"},{id:"PO-711",supplier:"Northline Parts",amount:1450,reference:"NP-104"},{id:"PO-712",supplier:"City Trade",amount:380,reference:"CT-088"}];
