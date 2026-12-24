@@ -1,83 +1,197 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 
-type Demo = { title: string; description: string; benefit: string; intro: string; };
+type Tab = { title: string; eyebrow: string; lines: string[] };
+type Demo = { title: string; description: string; benefit: string; prompt: string; approval: string };
 const demos: Record<string, Demo> = {
-  "01": { title: "Instant quote & lead responder", description: "Turn a late-night customer enquiry into a clear first reply and an organised lead, so good opportunities do not go cold while you are busy.", benefit: "Respond sooner and keep every new enquiry organised.", intro: "Paste a customer message. The demo will extract the request and prepare a reply." },
-  "02": { title: "Email-to-spreadsheet organiser", description: "Convert unstructured customer messages into consistent contact and job details, without manually copying every field.", benefit: "Spend less time on data entry and spot missing details early.", intro: "Paste a customer email or message to extract its key fields." },
-  "03": { title: "Smart review filter", description: "Create the right follow-up for a customer experience: invite happy customers to leave feedback and route unhappy experiences to a private service-recovery step.", benefit: "Build your reputation while giving unhappy customers a direct route to resolution.", intro: "Choose a sample customer rating to see the suggested next step." },
-  "04": { title: "3-way supplier invoice matcher", description: "Compare a supplier invoice with its purchase order and delivery record before payment. Flag quantity and price differences or duplicate bills.", benefit: "Catch overbilling and duplicate payments before money leaves the business.", intro: "Run the check against three fixed sample supplier bills." },
-  "05": { title: "Email-to-job & materials dispatcher", description: "Turn an approved job email into a job record, check material availability, suggest a technician slot and prepare the next paperwork for owner approval.", benefit: "Reduce job handoff admin and avoid sending technicians without the right materials.", intro: "Choose the approved sample job and review the four handoff checks." },
-  "06": { title: "Revenue leak & margin auditor", description: "Compare sample calendar, customer and billing records to find completed work that was not invoiced, customers due to reorder and extra work missing from the quote.", benefit: "Recover missed revenue and catch margin leakage before closing a job.", intro: "Scan the connected sample records for revenue and retention gaps." },
+  "01": { title: "Instant quote & lead responder", description: "Turn a customer message into an organised lead, a practical availability check and a reply draft. Edit the message to see what changes.", benefit: "Respond sooner without losing control of the quote or booking.", prompt: "Edit the urgency, service or address to see how the reply adapts.", approval: "Approve reply draft" },
+  "02": { title: "Email-to-spreadsheet organiser", description: "Turn a messy customer note into clean fields, flag missing details and prepare one focused clarification.", benefit: "Stop copying customer details between messages and spreadsheets.", prompt: "Paste any messy email or remove the phone number to test missing-information detection.", approval: "Approve clarification draft" },
+  "03": { title: "Smart review filter", description: "Read customer feedback, identify the issue and route the next step without suppressing honest public reviews.", benefit: "Catch service problems early and give unhappy customers a private route to resolution.", prompt: "Switch the rating or edit the comment to watch the recommended route change.", approval: "Approve owner alert and response draft" },
+  "04": { title: "3-way supplier invoice matcher", description: "Compare an editable supplier bill with a fixed purchase order and delivery record before payment.", benefit: "Catch price and quantity differences before approving a supplier payment.", prompt: "Change the billed quantity, price or invoice number to trigger a mismatch or duplicate check.", approval: "Approve payment hold and dispute draft" },
+  "05": { title: "Email-to-job & materials dispatcher", description: "Turn an approved job email into a job card, stock check, suggested team slot and deposit draft.", benefit: "Reduce handoff admin and avoid dispatching a team without the required materials.", prompt: "Change the quantity, address or requested day to see the job checks recalculate.", approval: "Approve job pack for review" },
+  "06": { title: "Revenue leak & margin auditor", description: "Compare sample calendar, CRM and billing records to identify unbilled work, slipping repeat orders and scope changes.", benefit: "Find revenue that may be missed before the month or job is closed.", prompt: "Edit a status, number of days or logged hours to see the findings update.", approval: "Approve recovery actions for review" },
 };
+
+const money = (value: number, currency = "USD") => new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0);
+const clean = (value: string) => value.trim();
+const findAddress = (value: string) => value.match(/\b\d{1,5}\s+[\w .'-]+(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln)\b/i)?.[0] || "";
+const findPhone = (value: string) => value.match(/(?:\+?\d[\d\s().-]{7,}\d)/)?.[0]?.trim() || "";
+const findEmail = (value: string) => value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || "";
 function Arrow(){return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>}
 
-export default function AutomationTestPage(){
- const params=useParams<{slug:string}>();
- const slug=String(params.slug||"").replace(/^0+/,"")||"0";
- const number=slug.padStart(2,"0");
- const demo=demos[number];
- const [input,setInput]=useState("Hi, I'm Priya. I need an urgent AC repair tomorrow afternoon at 14 Oak Street. Please send me a quote.");
- const [rating,setRating]=useState("5");
- const [job,setJob]=useState("Approved quote #402 — Bathroom remodel + heat pump install");
- const [ran,setRan]=useState(false);
- const [busy,setBusy]=useState(false);
- const [result,setResult]=useState<string[]>([]);
- const [error,setError]=useState("");
- const title=demo?.title||"Automation not found";
+export default function AutomationTestPage() {
+  const params = useParams<{ slug: string }>();
+  const number = String(params.slug || "").replace(/^0+/, "").padStart(2, "0");
+  const demo = demos[number];
+  const [message, setMessage] = useState("Hi, I'm Sarah (07700 900412). Our kitchen sink pipe burst tonight at 14 Oak Lane. Can someone come tomorrow morning? How much is a callout?");
+  const [rating, setRating] = useState("2");
+  const [comment, setComment] = useState("Technician arrived 40 mins late and left mud on the hallway rug.");
+  const [quantity, setQuantity] = useState("12");
+  const [unitPrice, setUnitPrice] = useState("48");
+  const [invoiceId, setInvoiceId] = useState("INV-884");
+  const [jobEmail, setJobEmail] = useState("Approved Quote #408 for 14 Oak Ave. Need 2x Heat Pump Units installed Thursday morning. Please confirm slot and send deposit invoice. - Mark (07700 900192)");
+  const [unbilledStatus, setUnbilledStatus] = useState("Unbilled");
+  const [unbilledAmount, setUnbilledAmount] = useState("320");
+  const [repeatDays, setRepeatDays] = useState("48");
+  const [loggedHours, setLoggedHours] = useState("7");
+  const [quotedHours, setQuotedHours] = useState("4");
+  const [email, setEmail] = useState("");
+  const [stage, setStage] = useState(-1);
+  const [activeTab, setActiveTab] = useState(0);
+  const [approved, setApproved] = useState(false);
+  const [emailError, setEmailError] = useState("");
 
- const parsed=useMemo(()=>{
-   const phone=input.match(/(?:\+?\d[\d\s().-]{7,}\d)/)?.[0]?.trim()||"Not provided";
-   const email=input.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]||"Not provided";
-   const address=input.match(/\b\d{1,5}\s+[\w .'-]+(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln)\b/i)?.[0]||"Not provided";
-   const service=/\b(ac|air con|heating|plumb|electric|repair|install|clean|remodel)\w*/i.exec(input)?.[0]||"Service to confirm";
-   const urgency=/urgent|asap|today|tomorrow|emergency/i.test(input)?"High":"Normal";
-   const first=input.trim().split(/[,.!\n]/)[0]||"Customer";
-   return {phone,email,address,service,urgency,first};
- },[input]);
+  const parsed01 = useMemo(() => {
+    const name = message.match(/(?:I'm|I am|this is|name is)\s+([A-Z][a-z]+)/i)?.[1] || message.match(/^\s*Hi[, ]+([A-Z][a-z]+)/i)?.[1] || "Customer";
+    const address = findAddress(message);
+    const phone = findPhone(message);
+    const service = /sink|pipe|leak|plumb/i.test(message) ? "Emergency plumbing leak" : /heat pump|heating|boiler/i.test(message) ? "Heating service" : /clean/i.test(message) ? "Cleaning service" : /repair|broken|burst/i.test(message) ? "Repair request" : "Service to confirm";
+    const urgent = /burst|leak|emergency|tonight|urgent|asap/i.test(message);
+    const missing = [!address ? "service address" : "", !phone ? "phone number" : ""].filter(Boolean);
+    const reply = missing.length
+      ? `Hi ${name}, thanks for contacting us. We can help with your ${service.toLowerCase()}. Before we confirm a slot, could you share your ${missing.join(" and ")}?`
+      : `Hi ${name}, thanks for contacting us. Our sample callout rate is £85 and the next sample opening is tomorrow at 8:30 AM. We have your address as ${address}. Please confirm that this suits you and we can prepare the booking for approval.`;
+    return { name, address, phone, service, urgent, missing, reply };
+  }, [message]);
 
- async function run(){
-   setBusy(true);setError("");setRan(false);setResult([]);
-   await new Promise(resolve=>setTimeout(resolve,250));
-   let lines:string[]=[];
-   if(number==="01"){
-     if(input.trim().length<12){setError("Add a little more detail so the demo can inspect the enquiry.");setBusy(false);return;}
-     lines=["LEAD RECORD", "Contact: "+parsed.first, "Service: "+parsed.service, "Address: "+parsed.address, "Phone: "+parsed.phone+" · Email: "+parsed.email, "Priority: "+parsed.urgency, "DRAFT REPLY", "Hi "+parsed.first+", thanks for contacting us. We can help with your "+parsed.service.toLowerCase()+". We’ll confirm availability and provide a quote after checking a few details. What time works best for you?", "NEXT STEP: Confirm availability and review the quote before sending."];
-   } else if(number==="02"){
-     if(input.trim().length<12){setError("Paste a customer message with a few details first.");setBusy(false);return;}
-     lines=["EXTRACTED CUSTOMER FIELDS","Name: "+(input.match(/(?:I'm|I am|this is|name is)\s+([A-Z][a-z]+)/i)?.[1]||"Needs confirmation"),"Phone: "+parsed.phone,"Email: "+parsed.email,"Service: "+parsed.service,"Address: "+parsed.address,"Urgency: "+parsed.urgency,"MISSING INFORMATION: "+[parsed.phone==="Not provided"?"Phone number":null,parsed.email==="Not provided"?"Email address":null,parsed.address==="Not provided"?"Service address":null].filter(Boolean).join(", ")||"None detected","NEXT STEP: Review extracted fields before adding them to your CRM."];
-   } else if(number==="03"){
-     lines=rating==="5"?["CUSTOMER EXPERIENCE: 5 stars","Suggested action: Send a thank-you message and invite the customer to leave an honest public review.","Review link: [Your Google review link goes here]","OWNER CHECK: Add and verify your business review URL before enabling this workflow."]:["CUSTOMER EXPERIENCE: 2 stars","Suggested action: Create a private service-recovery alert for the owner.","Follow-up: Contact the customer, understand the issue and record the resolution.","PUBLIC REVIEW: No review link is triggered by this demo. Do not suppress or block an honest review."];
-   } else if(number==="04"){
-     lines=["BILL #1 · Apex Supplies","MATCHED: PO and delivery record agree · READY FOR OWNER APPROVAL","BILL #2 · Northline Parts","PRICE / QUANTITY EXCEPTION: Invoice 12 × $48; PO 10 × $45. Difference: $126. HOLD PAYMENT · Draft dispute for review.","BILL #3 · City Trade","DUPLICATE REFERENCE: Previously seen supplier invoice · BLOCK DUPLICATE","CONTROL: This sample does not connect to accounting software or initiate payments."];
-   } else if(number==="05"){
-     lines=["APPROVED JOB: "+job,"1 · JOB RECORD: Scope and address extracted into a draft job card.","2 · MATERIALS: Heat pump unit low (1 left). Supplier purchase order prepared as a draft.","3 · SCHEDULING: Technician match suggested from sample skill and travel-zone data.","4 · DEPOSIT: Deposit invoice prepared for owner approval.","CONTROL: No supplier order, calendar booking or invoice is sent."];
-   } else if(number==="06"){
-     lines=["CALENDAR ↔ BILLING · COMPLETED JOB","UNBILLED WORK: $640 completed job has no matching invoice. Review and prepare invoice.","CRM ↔ ORDER HISTORY · REPEAT CUSTOMER","RETENTION ALERT: Repeat order is 18 days overdue. Prepare a personal check-in.","EMAIL ↔ QUOTE · SCOPE CHANGE","MARGIN RISK: 3 extra hours requested beyond the original quote. Flag for approval before final billing.","CONTROL: Findings are based on fixed sample records, not connected business systems."];
-   }
-   setResult(lines);setRan(true);setBusy(false);
- }
- if(!demo)return <main className="page-shell detail-page"><a className="brand" href="/">workmate<span>.</span></a><h1>Automation not found</h1><a href="/">Back to automations</a></main>;
- return <main className="page-shell detail-page">
-  <header className="site-header"><a className="brand" href="/">workmate<span>.</span></a><a className="header-link" href="/">← All automations</a></header>
-  <section className="detail-hero">
-   <span className="eyebrow">AUTOMATION {number} / SAMPLE WORKSPACE</span>
-   <h1>{title}</h1>
-   <p>{demo.description}</p>
-   <div className="detail-benefit"><strong>Why it matters</strong><span>{demo.benefit}</span></div>
-  </section>
-  <section className="detail-test">
-   <div className="detail-test-heading"><span className="eyebrow">TRY IT YOURSELF</span><h2>Test the workflow</h2><p>{demo.intro}</p></div>
-   {number==="01"||number==="02"? <label className="demo-field">{number==="01"?"Customer enquiry":"Customer email / message"}<textarea value={input} onChange={e=>{setInput(e.target.value);setRan(false)}} rows={5} maxLength={3000} /></label>:null}
-   {number==="03"?<fieldset className="rating-choice"><legend>Simulate a customer rating</legend><label><input type="radio" name="rating" value="5" checked={rating==="5"} onChange={e=>{setRating(e.target.value);setRan(false)}}/> 5★ Happy customer</label><label><input type="radio" name="rating" value="2" checked={rating==="2"} onChange={e=>{setRating(e.target.value);setRan(false)}}/> 2★ Unhappy customer</label></fieldset>:null}
-   {number==="05"?<label className="demo-field">Sample approved job<select value={job} onChange={e=>{setJob(e.target.value);setRan(false)}}><option>Approved quote #402 — Bathroom remodel + heat pump install</option><option>Approved quote #417 — Kitchen plumbing replacement</option></select></label>:null}
-   {number==="04"||number==="06"?<div className="sample-record-note">Uses fixed sample records. No supplier, customer, calendar or billing accounts are connected.</div>:null}
-   {error&&<p className="error-message" role="alert">{error}</p>}
-   <button className="primary-button" type="button" onClick={run} disabled={busy}>{busy?"Running sample…":number==="06"?"Scan sample business":number==="04"?"Run check":number==="05"?"Run job handoff":"Run automation"} <Arrow/></button>
-   {ran&&<div className="detail-results" aria-live="polite"><div className="detail-result-title"><h3>Results</h3><span>Sample run complete</span></div>{result.map((line,i)=><p key={i} className={/HOLD|BLOCK|EXCEPTION|RISK|ALERT|MISSING/.test(line)?"result-alert":/READY|MATCHED|OWNER CHECK|CONTROL|NEXT STEP/.test(line)?"result-note":""}>{line}</p>)}<p className="safe-note">Demo only. Review all findings before taking action. Nothing was sent, booked, ordered or paid.</p></div>}
-  </section>
-  <footer className="footer"><span>WORKMATE</span><span><a href="/">Back to home</a> · Sample mode</span></footer>
- </main>;
+  const parsed02 = useMemo(() => {
+    const name = message.match(/(?:booked in|for|client:?|customer:?|name is)\s+([A-Z][a-z]+\s+[A-Z][a-z]+)/i)?.[1] || "Needs confirmation";
+    const phone = findPhone(message);
+    const address = findAddress(message);
+    const service = /deep clean/i.test(message) ? "Full house deep clean" : /clean/i.test(message) ? "Cleaning service" : /install/i.test(message) ? "Installation" : "Needs confirmation";
+    const beds = message.match(/(\d+)\s*bed/i)?.[1] || "Not supplied";
+    const baths = message.match(/(\d+)\s*bath/i)?.[1] || "Not supplied";
+    const missing = [!phone ? "Phone number" : "", !address ? "Service address" : "", !/pet/i.test(message) ? "Pet status" : "", !/\b(?:\d{1,2}(?::\d{2})?\s?(?:am|pm)|morning|afternoon|arrival time)\b/i.test(message) ? "Arrival time" : ""].filter(Boolean);
+    const clarification = `Hi ${name === "Needs confirmation" ? "there" : name.split(" ")[0]}, could you confirm ${missing.length ? missing.join(" and ").toLowerCase() : "the details above"} so we can finish organising your booking?`;
+    return { name, phone: phone || "Missing", address: address || "Missing", service, beds, baths, notes: /carpet/i.test(message) ? "Carpet steam requested" : "No extra notes detected", missing, clarification };
+  }, [message]);
+
+  const tabs: Tab[] = useMemo(() => {
+    if (number === "01") return [
+      { title: "Lead card", eyebrow: "01 · LEAD RECORD", lines: [`Name: ${parsed01.name}`, `Phone: ${parsed01.phone || "Not provided"}`, `Urgency: ${parsed01.urgent ? "High · Emergency leak / urgent request" : "Standard · Needs triage"}`, `Service: ${parsed01.service}`, `Address: ${parsed01.address || "Missing — request before dispatch"}`] },
+      { title: "Pricing & slot check", eyebrow: "02 · SAMPLE AVAILABILITY", lines: ["Callout rate: £85 (illustrative sample rate)", "Next open slot: Tomorrow · 8:30 AM (sample calendar)", "Availability is a demonstration value, not a live booking-system check."] },
+      { title: "Ready-to-send reply", eyebrow: "03 · DRAFT ONLY", lines: [parsed01.reply, parsed01.missing.length ? "Booking link: Not created — collect the missing details first." : "Booking step: Prepare a booking link after a human confirms the slot."] },
+    ];
+    if (number === "02") return [
+      { title: "Spreadsheet row", eyebrow: "01 · STRUCTURED FIELDS", lines: [`Client: ${parsed02.name}`, `Phone: ${parsed02.phone}`, `Service: ${parsed02.service}`, `Bedrooms / bathrooms: ${parsed02.beds} / ${parsed02.baths}`, `Address: ${parsed02.address}`, `Notes: ${parsed02.notes}`] },
+      { title: "Missing info flags", eyebrow: "02 · DATA QUALITY", lines: parsed02.missing.length ? [`⚠ Missing: ${parsed02.missing.join(" & ")}`, "Record status: Needs clarification before scheduling."] : ["No required details are missing in this sample.", "Record status: Ready for a human data-quality check."] },
+      { title: "Clarification draft", eyebrow: "03 · DRAFT ONLY", lines: [parsed02.clarification, "No message is sent by this demo."] },
+    ];
+    if (number === "03") {
+      const positive = rating === "5";
+      const issue = /late|delay/i.test(comment) ? "Late arrival" : /mud|dirty|mess|clean/i.test(comment) ? "Cleanup / property condition" : /damage|broken/i.test(comment) ? "Damage concern" : "Customer feedback needs review";
+      return [
+        { title: "Sentiment check", eyebrow: "01 · FEEDBACK TRIAGE", lines: [`Rating: ${rating} stars`, `Issue detected: ${positive ? "No negative issue indicated by rating" : issue}`, `Comment: “${comment || "No comment supplied"}”`] },
+        { title: "Public vs private route", eyebrow: "02 · ROUTING RULE", lines: positive ? ["Suggested route: Offer the customer an optional, honest public review invitation.", "No review is gated or blocked. The customer remains free to post any review."] : ["Suggested route: Private service-recovery alert to the owner.", "No public review link is inserted into this recovery message.", "This is routing assistance, not review suppression."] },
+        { title: "Owner alert & response", eyebrow: "03 · DRAFT ONLY", lines: positive ? ["Owner note: Positive experience reported. A thank-you follow-up can be prepared.", "Draft: Thanks for sharing your feedback. We appreciate you choosing us."] : [`Owner alert: ${issue} reported in a ${rating}-star review.`, "Draft apology: I'm sorry your experience fell short. Thank you for telling us. We'd like to understand what happened and put it right."] },
+      ];
+    }
+    if (number === "04") {
+      const q = Number(quantity), price = Number(unitPrice);
+      const valid = quantity.trim() !== "" && unitPrice.trim() !== "" && Number.isFinite(q) && Number.isFinite(price) && q >= 0 && price >= 0;
+      const billed = valid ? q * price : 0, po = 10 * 45, delta = billed - po;
+      const duplicate = /INV-OLD-001|INV-883|INV-884-PAID/i.test(invoiceId.trim());
+      return [
+        { title: "Line-by-line audit", eyebrow: "01 · THREE-WAY MATCH", lines: ["Locked PO: 10 × $45.00 = $450.00", "Delivery record: 10 units received", valid ? `Supplier bill: ${q} × ${money(price)} = ${money(billed)}` : "Enter valid non-negative quantity and price.", valid && delta !== 0 ? `⚠ Mismatch: ${delta > 0 ? "+" : ""}${money(delta)} vs. PO / delivered quantity.` : valid ? "No total variance against the locked PO value." : "Waiting for valid bill values."] },
+        { title: "Duplicate check", eyebrow: "02 · INVOICE ID CHECK", lines: [`Invoice: ${invoiceId || "Not entered"}`, duplicate ? "🚫 Duplicate blocked in this sample: reference is on the known prior-invoice list." : "Unique in the local sample list — no prior payment record found.", "A real duplicate check requires your accounting ledger."] },
+        { title: "Payment hold & dispute", eyebrow: "03 · HUMAN CONTROL", lines: [duplicate || (valid && delta > 0) ? "Payment status: HOLD — human review required." : "Payment status: REVIEW — verify the invoice before approval.", valid && delta !== 0 ? `Draft dispute: Our PO is 10 units at $45 ($450 total), but invoice ${invoiceId || "(reference missing)"} shows ${q} units at ${money(price)} (${money(billed)}). The difference is ${money(delta)}. Please issue a corrected invoice or explain the variance.` : "Draft note: Please confirm the billed quantity and unit price against PO and delivery records.", "No payment is initiated or blocked in an accounting system by this demo."] },
+      ];
+    }
+    if (number === "05") {
+      const qty = Number(jobEmail.match(/\b(\d+)\s*x\s*Heat Pump/i)?.[1] || jobEmail.match(/\b(\d+)\s*heat pump/i)?.[1] || "1");
+      const day = jobEmail.match(/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b/i)?.[1] || "Requested day to confirm";
+      const address = findAddress(jobEmail) || "Missing — confirm address";
+      const name = jobEmail.match(/-\s*([A-Z][a-z]+)\s*\(/)?.[1] || "Customer";
+      const job = jobEmail.match(/Quote\s*#?(\d+)/i)?.[1] || "Needs reference";
+      const shortage = Math.max(0, qty - 1);
+      return [
+        { title: "Job board", eyebrow: "01 · DRAFT JOB CARD", lines: [`Job #${job} — ${name}`, `Site: ${address}`, `Requested: ${day} morning`, `Scope: ${qty} heat pump unit(s) · approved quote email`] },
+        { title: "Warehouse stock", eyebrow: "02 · SAMPLE STOCK CHECK", lines: [`Requested: ${qty} heat pump unit(s)`, "Sample stock available: 1 unit", shortage ? `⚠ Short by ${shortage} unit(s) — supplier PO draft prepared for review.` : "Sample stock covers the requested quantity.", "Stock values are illustrative, not connected inventory."] },
+        { title: "Team calendar", eyebrow: "03 · SAMPLE TEAM MATCH", lines: [`Suggested technician: Alex · North Zone`, `Sample slot: ${day} · 9:00 AM – 12:00 PM`, "Travel, skills and availability must be verified in a live calendar before assignment."] },
+        { title: "Deposit invoice", eyebrow: "04 · APPROVAL REQUIRED", lines: ["Sample deposit amount: $450", "Draft deposit invoice and client confirmation email prepared.", "Status: Waiting for human approval — no invoice or payment link has been created."] },
+      ];
+    }
+    const amount = Number(unbilledAmount), days = Number(repeatDays), logged = Number(loggedHours), quoted = Number(quotedHours);
+    const extra = Math.max(0, logged - quoted);
+    return [
+      { title: "Unbilled work catch", eyebrow: "01 · CALENDAR ↔ BILLING", lines: [`Job #102 · HVAC tune-up · ${unbilledStatus}`, unbilledStatus === "Unbilled" ? `⚠ Potential missed invoice: ${money(amount)}` : "Invoice status is marked billed — no unbilled amount flagged.", "Draft invoice can be prepared for owner review; no invoice is issued."] },
+      { title: "Slipping repeat client", eyebrow: "02 · CRM ↔ ORDER HISTORY", lines: [`Client: Apex Dental · usual order every 30 days`, `Last order: ${days} days ago`, days > 30 ? `⚠ ${days - 30} days overdue — prepare a friendly reorder check-in.` : "No reorder delay detected against the 30-day sample cycle."] },
+      { title: "Scope creep alert", eyebrow: "03 · QUOTE ↔ CREW LOG", lines: [`Job #109 · quoted: ${quoted} hours · crew logged: ${logged} hours`, extra > 0 ? `⚠ ${extra} extra hour(s) · sample value ${money(extra * 90)} at $90/hour.` : "No hours above the quoted scope detected.", "Flag for owner review before final billing closes."] },
+    ];
+  }, [number, parsed01, parsed02, rating, comment, quantity, unitPrice, invoiceId, jobEmail, unbilledStatus, unbilledAmount, repeatDays, loggedHours, quotedHours]);
+
+  useEffect(() => {
+    if (stage < 0 || stage >= tabs.length) return;
+    const timer = window.setTimeout(() => setStage(current => current + 1), 520);
+    return () => window.clearTimeout(timer);
+  }, [stage, tabs.length]);
+
+  function changed() { setStage(-1); setActiveTab(0); setApproved(false); }
+  function runWorkflow() { setApproved(false); setActiveTab(0); setStage(0); }
+  function approve() { setApproved(true); }
+  function sendOutput() {
+    setEmailError("");
+    const address = clean(email);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) { setEmailError("Enter a valid email address."); return; }
+    const body = tabs.map((tab, index) => `${tab.title}\n${tab.lines.join("\n")}`).join("\n\n");
+    const subject = `Workmate sample output · ${demo?.title || "Automation"}`;
+    window.location.href = `mailto:${encodeURIComponent(address)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
+
+  if (!demo) return <main className="page-shell detail-page"><a className="brand" href="/">workmate<span>.</span></a><h1>Automation not found</h1><a href="/">Back to automations</a></main>;
+
+  return <main className="page-shell detail-page workspace-page">
+    <header className="site-header"><a className="brand" href="/">workmate<span>.</span></a><a className="header-link" href="/">← All automations</a></header>
+    <section className="workspace-intro">
+      <span className="eyebrow">AUTOMATION {number} / INTERACTIVE SAMPLE</span>
+      <h1>{demo.title}</h1>
+      <p>{demo.description}</p>
+      <div className="workspace-benefit"><strong>Why it matters</strong><span>{demo.benefit}</span></div>
+    </section>
+
+    <section className="live-workspace" aria-label="Interactive automation workspace">
+      <div className="workspace-heading"><div><span className="eyebrow">EDIT INPUT · WATCH OUTPUT</span><h2>Live workflow workspace</h2></div><span className="sample-status"><i/> SAMPLE DATA ONLY</span></div>
+      <div className="workspace-grid">
+        <section className="workspace-pane input-pane">
+          <div className="pane-heading"><div><span className="pane-index">01</span><div><h3>Messy input</h3><p>Edit anything. Break it on purpose.</p></div></div><span className="edit-indicator">EDITABLE</span></div>
+          <p className="input-instruction">{demo.prompt}</p>
+          {number === "01" || number === "02" ? <label className="workspace-field"><span>{number === "01" ? "CUSTOMER MESSAGE" : "MESSY CUSTOMER EMAIL / NOTE"}</span><textarea value={message} maxLength={3000} rows={9} onChange={e=>{setMessage(e.target.value);changed()}} /></label> : null}
+          {number === "03" ? <><fieldset className="workspace-rating"><legend>Customer rating</legend><label><input type="radio" name="rating" value="5" checked={rating==="5"} onChange={e=>{setRating(e.target.value);changed()}}/> 5 Stars</label><label><input type="radio" name="rating" value="2" checked={rating==="2"} onChange={e=>{setRating(e.target.value);changed()}}/> 2 Stars</label></fieldset><label className="workspace-field"><span>CUSTOMER COMMENT</span><textarea value={comment} maxLength={1200} rows={7} onChange={e=>{setComment(e.target.value);changed()}} /></label></> : null}
+          {number === "04" ? <><div className="locked-record"><span>LOCKED · ORIGINAL PURCHASE ORDER</span><strong>10 × Copper Valves @ $45.00 = $450.00</strong><small>Delivery record: 10 units received</small></div><div className="editable-record"><span>EDITABLE · SUPPLIER BILL</span><label>Quantity<input inputMode="decimal" value={quantity} maxLength={12} onChange={e=>{setQuantity(e.target.value);changed()}} /></label><label>Unit price (USD)<input inputMode="decimal" value={unitPrice} maxLength={12} onChange={e=>{setUnitPrice(e.target.value);changed()}} /></label><label>Invoice number<input value={invoiceId} maxLength={40} onChange={e=>{setInvoiceId(e.target.value);changed()}} /></label></div></> : null}
+          {number === "05" ? <label className="workspace-field"><span>APPROVED JOB EMAIL</span><textarea value={jobEmail} maxLength={2000} rows={9} onChange={e=>{setJobEmail(e.target.value);changed()}} /></label> : null}
+          {number === "06" ? <div className="editable-record records-stack"><span>EDITABLE · SAMPLE BUSINESS RECORDS</span><div className="record-line"><strong>Job #102 · HVAC tune-up</strong><label>Invoice status<select value={unbilledStatus} onChange={e=>{setUnbilledStatus(e.target.value);changed()}}><option>Unbilled</option><option>Billed</option></select></label><label>Amount (USD)<input inputMode="decimal" value={unbilledAmount} maxLength={12} onChange={e=>{setUnbilledAmount(e.target.value);changed()}} /></label></div><div className="record-line"><strong>Client: Apex Dental</strong><small>Usual order: every 30 days</small><label>Days since last order<input inputMode="numeric" value={repeatDays} maxLength={8} onChange={e=>{setRepeatDays(e.target.value);changed()}} /></label></div><div className="record-line"><strong>Job #109 · Roof patch</strong><label>Quoted hours<input inputMode="decimal" value={quotedHours} maxLength={8} onChange={e=>{setQuotedHours(e.target.value);changed()}} /></label><label>Crew logged hours<input inputMode="decimal" value={loggedHours} maxLength={8} onChange={e=>{setLoggedHours(e.target.value);changed()}} /></label></div></div> : null}
+          <button className="primary-button run-workflow" type="button" onClick={runWorkflow}><span>{stage >= 0 && stage < tabs.length ? "Re-run workflow" : "Run live workflow"}</span><Arrow/></button>
+          <p className="pane-footnote">Your edits stay in this browser session. No external accounts are connected.</p>
+        </section>
+
+        <section className="workspace-pane output-pane">
+          <div className="pane-heading"><div><span className="pane-index">02</span><div><h3>Workflow output</h3><p>Watch each step fill, then review the draft.</p></div></div><span className={stage >= tabs.length ? "output-indicator complete" : "output-indicator"}>{stage >= tabs.length ? "READY FOR REVIEW" : stage >= 0 ? "RUNNING" : "LIVE PREVIEW"}</span></div>
+          <div className="workflow-tabs" role="tablist" aria-label="Workflow output steps">
+            {tabs.map((tab,index)=><button key={tab.title} type="button" role="tab" aria-selected={activeTab===index} className={`workflow-tab ${activeTab===index?"selected":""} ${stage>index?"filled":""}`} onClick={()=>setActiveTab(index)}><span>{String(index+1).padStart(2,"0")}</span>{tab.title}<i>{stage>index?"✓":stage===index?"●":"○"}</i></button>)}
+          </div>
+          <div className="tab-output" role="tabpanel">
+            <span className="tab-eyebrow">{tabs[activeTab]?.eyebrow}</span>
+            <h4>{tabs[activeTab]?.title}</h4>
+            {tabs[activeTab]?.lines.map((line,index)=><p key={index} className={/⚠|🚫|HOLD|overdue|extra hour|Missing:/i.test(line)?"output-warning":/draft|ready|no .*sent|no .*created|sample/i.test(line)?"output-note":""}>{line}</p>)}
+          </div>
+          <div className="workflow-progress" aria-label={`${Math.max(0,Math.min(stage,tabs.length))} of ${tabs.length} steps completed`}><div><span>WORKFLOW PROGRESS</span><strong>{Math.max(0,Math.min(stage,tabs.length))}/{tabs.length} steps</strong></div><div className="progress-track"><i style={{width:`${Math.max(0,Math.min(100,(stage/tabs.length)*100))}%`}}/></div></div>
+          <div className="human-approval">
+            <span className="approval-lock">HUMAN APPROVAL REQUIRED</span>
+            <p>{stage >= tabs.length ? "The sample workflow is ready. Review the output before approving this draft." : "Run the workflow to fill each step. Nothing proceeds without a human review."}</p>
+            <button type="button" className="approval-button" disabled={stage < tabs.length} onClick={approve}>{approved ? "Marked approved in demo ✓" : demo.approval}</button>
+            {approved ? <small>Demo approval recorded locally only. No message, payment, booking or order was sent.</small> : null}
+          </div>
+        </section>
+      </div>
+      <div className="workspace-safety"><strong>Demo boundary</strong><span>Sample data only. This workspace does not connect to your inbox, calendar, CRM, accounting or supplier systems. Approval is simulated and does not trigger an external action.</span></div>
+    </section>
+
+    <section className="output-email">
+      <div><span className="eyebrow">OPTIONAL · TAKE A COPY</span><h2>Want to see this in your inbox?</h2><p>Enter your email to open a pre-filled email draft with these sample results. You choose whether to send it.</p></div>
+      <div className="email-action"><label htmlFor="output-email-address">YOUR EMAIL (OPTIONAL)</label><div className="email-controls"><input id="output-email-address" type="email" autoComplete="email" maxLength={254} placeholder="you@example.com" value={email} onChange={e=>{setEmail(e.target.value);setEmailError("")}}/><button type="button" className="primary-button" onClick={sendOutput}>Send me this output <Arrow/></button></div>{emailError?<p className="email-error" role="alert">{emailError}</p>:null}<small>Opens your email app. Workmate does not store your address or send anything automatically.</small></div>
+    </section>
+    <footer className="footer"><span>WORKMATE</span><span><a href="/">Back to home</a> · Sample mode</span></footer>
+  </main>;
 }
