@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 type ExplainerStep = { title: string; body: string; screen: string; detail: string; status: string };
 type ExplainerConfig = { label: string; headline: string; steps: [ExplainerStep, ExplainerStep, ExplainerStep, ExplainerStep] };
@@ -47,27 +47,21 @@ const explainers: Record<string, ExplainerConfig> = {
 export default function WorkflowExplainer({ number }: { number: string }) {
   const config = explainers[number];
   const [active, setActive] = useState(0);
-  const stepRefs = useRef<Array<HTMLElement | null>>([]);
 
   useEffect(() => {
-    const nodes = stepRefs.current.filter(Boolean) as HTMLElement[];
-    if (!nodes.length) return;
-    const observer = new IntersectionObserver((entries) => {
-      const visible = entries.filter(entry => entry.isIntersecting).sort((a,b) => b.intersectionRatio-a.intersectionRatio);
-      if (visible[0]) {
-        const index = nodes.indexOf(visible[0].target as HTMLElement);
-        if (index >= 0) setActive(index);
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        setActive(current => (current + 1) % 4);
       }
-    }, { rootMargin: "-34% 0px -42% 0px", threshold: [0, .15, .35, .6] });
-    nodes.forEach(node => observer.observe(node));
-    return () => observer.disconnect();
-  }, [number]);
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [number, active]);
 
   if (!config) return null;
   const current = config.steps[active];
 
   return <section className="explainer-section" aria-label={`How ${config.label.toLowerCase()} works`}>
-    <div className="explainer-heading"><span className="eyebrow">HOW IT HELPS · {config.label}</span><h2>{config.headline}</h2><p>Scroll through the steps. The workflow preview changes to show what happens at each stage.</p></div>
+    <div className="explainer-heading"><span className="eyebrow">HOW IT HELPS · {config.label}</span><h2>{config.headline}</h2><p>The preview moves through each stage automatically. Select any numbered step to jump straight to it.</p></div>
     <div className="explainer-layout">
       <div className="explainer-visual-wrap">
         <div className={`explainer-visual stage-${active}`} aria-live="polite">
@@ -88,9 +82,12 @@ export default function WorkflowExplainer({ number }: { number: string }) {
         <p className="explainer-visual-caption">A visual walkthrough using illustrative sample data. No external action is triggered.</p>
       </div>
       <div className="explainer-steps">
-        {config.steps.map((step,index)=><article key={step.title} ref={node=>{stepRefs.current[index]=node;}} className={`explainer-step ${active===index?"active":""} ${active>index?"passed":""}`} aria-current={active===index?"step":undefined}>
-          <span className="explainer-step-number">{String(index+1).padStart(2,"0")}</span>
-          <div><h3>{step.title}</h3><p>{step.body}</p></div>
+        {config.steps.map((step,index)=><article key={step.title} ref={node=>{stepRefs.current[index]=node;}} className={`explainer-step ${active===index?"active":""} ${active>index?"passed":""}`}>
+          <button type="button" className="explainer-step-button" onClick={() => setActive(index)} aria-pressed={active===index} aria-label={`Show step ${index+1}: ${step.title}`}>
+            <span className="explainer-step-number">{String(index+1).padStart(2,"0")}</span>
+            <span className="explainer-step-copy"><strong>{step.title}</strong><span>{step.body}</span></span>
+            <span className="explainer-step-arrow" aria-hidden="true">↗</span>
+          </button>
         </article>)}
       </div>
     </div>
