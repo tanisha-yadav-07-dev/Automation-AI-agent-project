@@ -21,6 +21,13 @@ This release uses fixed sample data and a fixed demonstration date of 23 Decembe
 - POST /api/automation/lead: optional Groq-powered extraction of a customer message into structured lead fields. The model key is read only on the server.
 - The other workflow testers use local sample data and deterministic rules; they do not call an LLM or external business system.
 
+## Homepage contact delivery
+- The homepage contact form submits to `POST /api/contact`; it does not open Gmail, Outlook or a mail app.
+- Delivery uses Gmail SMTP directly through Nodemailer. No Resend account or browser-side mail credentials are used.
+- Configure `GMAIL_USER=automate.with.tanisha@gmail.com` and `GMAIL_APP_PASSWORD` in Vercel Environment Variables. `GMAIL_APP_PASSWORD` must be a Google App Password generated for an account with 2-Step Verification enabled; never use your normal Gmail password.
+- Keep both variables server-only (never prefix them with `NEXT_PUBLIC_`) and redeploy after setting them. Until configured, the form returns a generic unavailable message and does not claim delivery.
+- The endpoint validates same-origin requests, bounds request size and fields, uses a honeypot, limits requests per IP in process memory, fixes the recipient to the site owner, and never returns SMTP errors or credentials. The in-memory limiter is best-effort only on serverless instances; add a shared durable rate limiter and server-verified challenge before promoting this public form for high-volume use.
+
 ## Local development
 Node.js 20.9+: npm install, then npm run dev. Open http://localhost:3000.
 
