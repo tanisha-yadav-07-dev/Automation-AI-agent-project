@@ -18,7 +18,8 @@ This release uses fixed sample data and a fixed demonstration date of 23 Decembe
 - Next.js App Router for UI and server-side API routes.
 - POST /api/operations/run: allowlisted deterministic workflow execution.
 - POST /api/operations/draft: validated, tone-specific communication draft generation.
-- No model API key, database or persistent customer records are required for this demo.
+- POST /api/automation/lead: optional Groq-powered extraction of a customer message into structured lead fields. The model key is read only on the server.
+- The other workflow testers use local sample data and deterministic rules; they do not call an LLM or external business system.
 
 ## Local development
 Node.js 20.9+: npm install, then npm run dev. Open http://localhost:3000.
@@ -26,11 +27,12 @@ Node.js 20.9+: npm install, then npm run dev. Open http://localhost:3000.
 ## Security controls
 - Fixed workflow allowlist; no arbitrary tool, URL, shell or database execution.
 - Strict request validation and request-body size caps.
-- No secrets or customer data are accepted.
-- No external network calls from workflow endpoints.
-- Cache-Control: no-store on dynamic responses.
-- No external side effects; financial and communication actions are draft/review only.
+- The Groq API key is never sent to the browser and must be configured as `GROQ_API_KEY` in the deployment environment; optional `GROQ_MODEL` selects the model.
+- The lead message is sent to Groq for processing when the first tester is run. Do not enter real customer personal or confidential data in this public demo.
+- Cache-Control: no-store on dynamic responses; bounded request sizes and a 15-second upstream timeout on the Groq route.
+- Same-origin request check and best-effort per-instance throttling on the Groq route. The in-memory limiter is not durable or distributed and must not be treated as production abuse protection.
+- No external business side effects; financial and communication actions remain draft/review only.
 - Existing Next.js security headers remain enabled.
 
 ## Production work still required
-Before real data or providers: authenticated users, tenant-scoped authorization, persistent database with row-level security, durable job orchestration, webhook signature verification and replay protection, idempotency, encrypted OAuth/API credential storage, provider-specific scopes, delivery receipts, opt-out/suppression handling, audit retention, operational rate limiting, monitoring, backup/recovery and security testing. In-memory rate limiting is not a production control for serverless deployments. Current sample endpoints are intentionally read-only and do not accept real business records.
+Before real data or providers: authenticated users, tenant-scoped authorization, persistent database with row-level security, durable job orchestration, webhook signature verification and replay protection, idempotency, encrypted OAuth/API credential storage, provider-specific scopes, delivery receipts, opt-out/suppression handling, audit retention, operational rate limiting, monitoring, backup/recovery and security testing. In-memory rate limiting is not a production control for serverless deployments. Current sample endpoints are intentionally read-only and do not accept real business records. The Groq lead endpoint is a public demo endpoint; before production, add a durable shared rate limiter and abuse challenge (for example, server-verified Turnstile), authentication/tenant authorization as appropriate, and a documented data-processing/privacy policy.
