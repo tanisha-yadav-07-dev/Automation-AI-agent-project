@@ -35,12 +35,6 @@ export default function Home() {
       </header>
 
       <section className="hero">
-        <div className="hero-copy">
-          <span className="eyebrow">PRACTICAL BUSINESS AUTOMATION</span>
-          <h1><span>Automate the busywork.</span><em>Keep the decisions.</em></h1>
-          <p>Small business workflows that take repetitive work off your hands, while you stay in control.</p>
-          <a className="primary-button" href="#automations">See what you can automate <Arrow /></a>
-        </div>
         <div className="hero-video-frame">
           <video
             className="hero-video"
@@ -52,6 +46,12 @@ export default function Home() {
             <source src="https://raw.githubusercontent.com/tanisha-yadav-07-dev/Automation-AI-agent-project/main/workmate.%20Automation%20Setup%20Offer%20(online-video-cutter.com).mp4" type="video/mp4" />
             Your browser does not support the video element.
           </video>
+        </div>
+        <div className="hero-copy">
+          <span className="eyebrow">PRACTICAL BUSINESS AUTOMATION</span>
+          <h1><span>Automate the busywork.</span><em>Keep the decisions.</em></h1>
+          <p>Small business workflows that take repetitive work off your hands, while you stay in control.</p>
+          <a className="primary-button" href="#automations">See what you can automate <Arrow /></a>
         </div>
       </section>
 
