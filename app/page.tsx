@@ -44,9 +44,11 @@ export default function Home() {
         <div className="hero-video-frame">
           <video
             className="hero-video"
-            controls
+            autoPlay
+            muted
+            loop
             playsInline
-            preload="metadata"
+            preload="auto"
             aria-label="Workmate automation setup overview"
           >
             <source src="https://raw.githubusercontent.com/tanisha-yadav-07-dev/Automation-AI-agent-project/main/workmate.%20Automation%20Setup%20Offer%20(online-video-cutter.com).mp4" type="video/mp4" />
