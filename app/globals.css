@@ -296,3 +296,62 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
 .waiting-pulse{font-size:13px;color:#08a88e;animation:workspace-pulse 1.2s ease-in-out infinite}
 @keyframes workspace-pulse{50%{opacity:.25}}
 @media(prefers-reduced-motion:reduce){.waiting-pulse{animation:none}}
+
+
+/* Scroll-driven explainer shared by all six automation pages */
+.explainer-section{padding:30px 0 58px;border-top:1px solid rgba(53,38,31,.15)}
+.explainer-heading{max-width:760px;margin:0 0 26px}
+.explainer-heading h2{font-family:'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;font-size:clamp(30px,4vw,45px);line-height:1.06;letter-spacing:-1.4px;margin:11px 0}
+.explainer-heading>p{font-size:12px;line-height:1.7;color:#71665e;margin:0}
+.explainer-layout{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:clamp(24px,4vw,58px);align-items:start}
+.explainer-visual-wrap{position:sticky;top:22px;min-width:0}
+.explainer-visual{position:relative;isolation:isolate;aspect-ratio:1/1;min-height:350px;display:grid;place-items:center;overflow:hidden;border-radius:5px;background:linear-gradient(145deg,#f6bd85 0%,#f18c4f 48%,#e95d26 100%);transition:background .45s ease}
+.explainer-visual.stage-1{background:linear-gradient(145deg,#c7e5d8,#72b9a0 55%,#278d79)}
+.explainer-visual.stage-2{background:linear-gradient(145deg,#f2dba4,#d8a65c 55%,#bd713d)}
+.explainer-visual.stage-3{background:linear-gradient(145deg,#d9d5ed,#aaa2d3 55%,#7166a8)}
+.explainer-window{position:relative;z-index:2;width:min(76%,460px);min-height:300px;padding:clamp(16px,2.5vw,25px);border:1px solid rgba(45,33,27,.12);border-radius:17px;background:#fffdfa;box-shadow:0 20px 55px rgba(65,35,19,.2);display:flex;flex-direction:column;justify-content:space-between;animation:explainer-arrive .35s ease both}
+.explainer-window-top{display:flex;align-items:center;gap:9px;font-size:9px;letter-spacing:.7px;font-weight:700;color:#655b52}
+.explainer-window-mark{width:25px;height:25px;display:grid;place-items:center;border-radius:7px;background:#e2f3e9;color:#078b75;font-family:Georgia,serif;font-size:14px}
+.explainer-live{margin-left:auto;display:flex;align-items:center;gap:5px;color:#087f6c;font-size:8px}
+.explainer-live i,.explainer-state i{width:7px;height:7px;border-radius:50%;background:#0da987;display:inline-block}
+.explainer-screen-label{margin:26px 0 10px;font-size:8px;font-weight:700;letter-spacing:1.1px;color:#a06c48}
+.explainer-screen-card{min-height:130px;padding:17px 14px;display:flex;align-items:flex-start;gap:12px;border:1px solid rgba(53,38,31,.13);border-radius:10px;background:#faf8f3;animation:explainer-arrive .35s ease both}
+.explainer-card-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:9px;background:#e6f2e9;color:#087f6c;font-size:19px;font-weight:700}
+.explainer-card-copy strong{font-family:'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;font-size:clamp(16px,1.8vw,21px);line-height:1.2}
+.explainer-card-copy p{font-size:11px;line-height:1.65;color:#70665e;margin:8px 0 0;overflow-wrap:anywhere}
+.explainer-flow{display:flex;align-items:center;gap:7px;margin:24px 0 18px}
+.explainer-flow-step{display:flex;align-items:center;gap:7px;flex:1;min-width:0}
+.explainer-flow-step span{width:25px;height:25px;flex:0 0 25px;display:grid;place-items:center;border:1px solid #c9c1b7;border-radius:50%;color:#a39a90;font-size:9px;transition:all .3s ease}
+.explainer-flow-step i{height:2px;flex:1;background:#e8e1d8;transition:background .3s ease}
+.explainer-flow-step:last-child{flex:0 0 25px}
+.explainer-flow-step.done span,.explainer-flow-step.current span{background:#078f78;border-color:#078f78;color:#fff}
+.explainer-flow-step.done i{background:#078f78}
+.explainer-window-bottom{display:flex;justify-content:space-between;gap:8px;padding-top:12px;border-top:1px solid #eee8df;font-size:8px;letter-spacing:.65px;font-weight:700;color:#84796f}
+.explainer-state{display:flex;align-items:center;gap:6px;color:#087f6c}
+.explainer-orbit{position:absolute;z-index:1;width:68%;aspect-ratio:1;border:1px solid rgba(255,255,255,.25);border-radius:50%;pointer-events:none}
+.orbit-one{transform:scale(1.16)}
+.orbit-two{transform:scale(1.38);border-style:dashed;opacity:.7}
+.explainer-visual-caption{font-size:9px;line-height:1.5;color:#81756c;margin:10px 0 0}
+.explainer-steps{position:relative}
+.explainer-steps:before{content:"";position:absolute;left:17px;top:22px;bottom:22px;width:1px;background:linear-gradient(#df8b52,#d9d0c3)}
+.explainer-step{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr);gap:13px;min-height:164px;padding:7px 0 24px;opacity:.52;transition:opacity .3s ease}
+.explainer-step.active,.explainer-step.passed{opacity:1}
+.explainer-step-number{position:relative;z-index:1;width:34px;height:34px;display:grid;place-items:center;border:1px solid #d5c9bc;border-radius:50%;background:#fffaf0;color:#9b8c7d;font-size:10px;transition:all .3s ease}
+.explainer-step.active .explainer-step-number,.explainer-step.passed .explainer-step-number{border-color:#e76a2e;background:#e76a2e;color:white;box-shadow:0 0 0 4px rgba(231,106,46,.1)}
+.explainer-step h3{font-family:'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;font-size:clamp(18px,2vw,23px);line-height:1.2;margin:2px 0 8px}
+.explainer-step p{font-size:12px;line-height:1.7;color:#71665e;margin:0;max-width:450px}
+@keyframes explainer-arrive{from{opacity:.45;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+ .explainer-section{padding:25px 0 38px}
+ .explainer-layout{grid-template-columns:minmax(0,1fr);gap:18px}
+ .explainer-visual-wrap{top:8px;z-index:3}
+ .explainer-visual{min-height:0;aspect-ratio:1/1;max-height:min(88vw,470px)}
+ .explainer-window{width:78%;min-height:0;aspect-ratio:1/1;padding:clamp(12px,4vw,20px)}
+ .explainer-screen-label{margin:12px 0 7px}
+ .explainer-screen-card{min-height:90px;padding:11px}
+ .explainer-flow{margin:14px 0 10px}
+ .explainer-step{min-height:142px;padding-bottom:19px}
+ .explainer-steps:before{bottom:20px}
+ .explainer-step p{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.explainer-visual,.explainer-step,.explainer-step-number,.explainer-flow-step span,.explainer-flow-step i{transition:none}.explainer-window,.explainer-screen-card{animation:none}}
