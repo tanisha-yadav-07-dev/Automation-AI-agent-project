@@ -6,6 +6,7 @@ import WorkflowExplainer from "@/components/WorkflowExplainer";
 
 type Tab = { title: string; eyebrow: string; lines: string[] };
 type Demo = { title: string; description: string; benefit: string; prompt: string; approval: string };
+type LeadAIResult = { name:string; phone:string; service:string; address:string; urgency:string; requestedTime:string; bookingIntent:"new_request"|"says_already_booked"|"asks_to_book"|"unclear"; missing:string[]; reply:string };
 const demos: Record<string, Demo> = {
   "01": { title: "Instant quote & lead responder", description: "Turn a customer message into an organised lead, a practical availability check and a reply draft. Edit the message to see what changes.", benefit: "Respond sooner without losing control of the quote or booking.", prompt: "Edit the urgency, service or address to see how the reply adapts.", approval: "Approve reply draft" },
   "02": { title: "Email-to-spreadsheet organiser", description: "Turn a messy customer note into clean fields, flag missing details and prepare one focused clarification.", benefit: "Stop copying customer details between messages and spreadsheets.", prompt: "Paste any messy email or remove the phone number to test missing-information detection.", approval: "Approve clarification draft" },
@@ -43,7 +44,7 @@ export default function AutomationTestPage() {
   const [activeTab, setActiveTab] = useState(0);
   const [approved, setApproved] = useState(false);
   const [emailError, setEmailError] = useState("");
-  const [aiLead, setAiLead] = useState<any>(null);
+  const [aiLead, setAiLead] = useState<LeadAIResult | null>(null);
   const [aiLeadState, setAiLeadState] = useState<"idle"|"loading"|"ready"|"error">("idle");
   const [aiLeadError, setAiLeadError] = useState("");
 
