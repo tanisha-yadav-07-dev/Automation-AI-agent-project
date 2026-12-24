@@ -91,6 +91,34 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="advanced-section">
+        <div className="advanced-heading">
+          <span className="eyebrow">FOR MORE COMPLEX OPERATIONS</span>
+          <h2>More valuable work<br /><em>you can automate.</em></h2>
+          <p>For businesses ready to connect the dots between suppliers, jobs and revenue.</p>
+        </div>
+        <div className="advanced-grid">
+          <article className="advanced-card">
+            <span className="advanced-number">04 / PAYABLES &amp; RECONCILIATION</span>
+            <h3>3-way supplier invoice matcher</h3>
+            <p>Compares supplier bills with purchase orders and delivery records. Flags overcharges, quantity mismatches and duplicate invoices before payment.</p>
+            <strong>Protects cash from overbilling and double-payments.</strong>
+          </article>
+          <article className="advanced-card">
+            <span className="advanced-number">05 / JOB &amp; QUOTE HANDOFF</span>
+            <h3>Email-to-job &amp; materials dispatcher</h3>
+            <p>Turns an approved job email into a job record, checks stock, suggests a suitable technician slot and prepares a supplier order and deposit invoice for approval.</p>
+            <strong>Reduces admin and avoids wasted trips without the right parts.</strong>
+          </article>
+          <article className="advanced-card">
+            <span className="advanced-number">06 / REVENUE &amp; RETENTION</span>
+            <h3>Revenue leak &amp; margin auditor</h3>
+            <p>Compares calendar, customer and billing records to spot completed work that was never invoiced, overdue repeat orders and unquoted extra work.</p>
+            <strong>Finds missed revenue and helps retain valuable customers.</strong>
+          </article>
+        </div>
+      </section>
+
       <section className="closing-strip">
         <div><span className="eyebrow">YOUR BUSINESS, YOUR APPROVAL</span><h2>Automate the busywork.<br /><em>Keep the decisions.</em></h2></div>
         <a className="primary-button" href="/dashboard">Explore the demo dashboard <Arrow /></a>
