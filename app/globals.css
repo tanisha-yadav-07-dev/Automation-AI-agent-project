@@ -399,10 +399,10 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
 .governance-points li>span{color:#368b68;font-size:17px;line-height:1.35}
 .governance-points p{margin:0;font-size:12px;line-height:1.55;color:#5c5750}
 .governance-points strong{color:#25231f;font-weight:700}
-.governance-visual{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;min-width:0;min-height:510px;padding:clamp(18px,2.2vw,30px);overflow:hidden;border-radius:15px;background:linear-gradient(115deg,#ff5a1d 0%,#ff6c24 48%,#ffb46d 100%);box-shadow:inset 0 0 70px rgba(255,220,174,.18)}
-.governance-visual:before{position:absolute;z-index:-1;content:"";width:65%;height:58%;left:-24%;bottom:-22%;border-radius:50%;background:#b7b4d8;filter:blur(55px);opacity:.85}
+.governance-visual{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;min-width:0;min-height:510px;padding:clamp(18px,2.2vw,30px);overflow:hidden;border-radius:15px;background:linear-gradient(115deg,#d9ebf8 0%,#c6e1f4 48%,#edf6fc 100%);box-shadow:inset 0 0 70px rgba(255,255,255,.48)}
+.governance-visual:before{position:absolute;z-index:-1;content:"";width:65%;height:58%;left:-24%;bottom:-22%;border-radius:50%;background:#a9c9e7;filter:blur(55px);opacity:.72}
 .governance-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%;max-width:740px}
-.governance-card{min-width:0;min-height:194px;padding:13px 12px 11px;border:1px solid rgba(44,34,26,.13);border-radius:12px;background:#fffdfa;box-shadow:0 7px 15px rgba(86,47,25,.16);display:flex;flex-direction:column;align-items:flex-start}
+.governance-card{min-width:0;min-height:194px;padding:13px 12px 11px;border:1px solid rgba(44,34,26,.13);border-radius:12px;background:#fffdfa;box-shadow:0 7px 15px rgba(57,91,119,.13);display:flex;flex-direction:column;align-items:flex-start}
 .governance-card-top{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;margin-bottom:14px}
 .governance-icon{width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;border:1px solid rgba(46,39,30,.13);border-radius:6px;color:#34352f;font-size:13px}
 .governance-badge{max-width:calc(100% - 27px);padding:5px 7px;border-radius:99px;font-size:8px;line-height:1;white-space:nowrap}
@@ -419,6 +419,6 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
 .governance-status.oneclick{background:#e2f3f5;color:#276b73}
 .governance-status.safe{background:#e4f2e6;color:#47704f}
 .governance-tools{display:flex;gap:11px;margin-top:auto;padding-top:12px;color:#44433d;font-size:14px}
-.governance-spark{position:absolute;right:20px;bottom:13px;color:#fff0dc;font-size:40px;line-height:1;opacity:.9}
+.governance-spark{position:absolute;right:20px;bottom:13px;color:#ffffff;font-size:40px;line-height:1;opacity:.9}
 @media(max-width:900px){.governance-section{grid-template-columns:1fr;gap:24px}.governance-copy h2{max-width:650px}.governance-visual{min-height:390px}.governance-card{min-height:175px}}
 @media(max-width:600px){.governance-section{padding:27px 0 40px;gap:19px}.governance-copy h2{font-size:32px;letter-spacing:-1.1px;margin:14px 0}.governance-lead{font-size:13px}.governance-points{gap:11px}.governance-points p{font-size:11px}.governance-visual{min-height:0;padding:22px 15px 40px;border-radius:11px}.governance-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.governance-card{min-height:172px;padding:12px}.governance-card h3{font-size:12px}.governance-value{font-size:11px}.governance-spark{right:13px;bottom:8px;font-size:28px}}
