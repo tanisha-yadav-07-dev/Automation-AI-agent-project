@@ -44,12 +44,14 @@ export default function WorkflowExplainer({number}:{number:string}){
  const flow=flows[number];const [active,setActive]=useState(0);
  useEffect(()=>{setActive(0)},[number]);
  if(!flow)return null;
+ if(number==="01") return <section className="business-explainer lead-video-only" aria-label="Lead responder demonstration">
+  <video className="workflow-demo-video lead-demo-video" src={videoUrl} autoPlay muted loop playsInline preload="auto" aria-label="Workmate lead responder demonstration"/>
+ </section>;
  return <section className="business-explainer" aria-label={"How "+flow.headline}>
   <header className="business-explainer-head"><span className="eyebrow">{flow.eyebrow}</span><h2>{flow.headline}</h2><p>{flow.promise}</p></header>
-  {number==="01"?<div className="explainer-video-block"><div className="explainer-video-copy"><span className="eyebrow">WATCH THE WORKFLOW</span><h3>See the process before trying it yourself.</h3><p>The walkthrough introduces the workflow. Then edit a customer message in the tester below and see how the AI interprets it.</p></div><video className="workflow-demo-video" src={videoUrl} autoPlay muted loop playsInline preload="auto" aria-label="Workmate lead automation walkthrough"/></div>:null}
   <div className="business-flow-layout">
    <div className="business-flow-diagram" aria-label="Workflow diagram">
-    <div className="business-flow-source"><span>START</span><strong>{({"01":"Customer message","02":"Customer email","03":"Customer review","04":"Supplier invoice","05":"Approved quote","06":"Business records"} as Record<string,string>)[number]}</strong></div>
+    <div className="business-flow-source"><span>START</span><strong>{({"02":"Customer email","03":"Customer review","04":"Supplier invoice","05":"Approved quote","06":"Business records"} as Record<string,string>)[number]}</strong></div>
     <div className="business-flow-connector"/>
     {flow.stages.map((stage,index)=><div className={"business-flow-node "+(index===active?"active":"")+(index===flow.stages.length-1?" approval":"")} key={stage.title}>
       <button type="button" onClick={()=>setActive(index)} aria-pressed={index===active}><span className="business-flow-index">{String(index+1).padStart(2,"0")}</span><span className="business-flow-node-copy"><strong>{stage.node}</strong><small>{stage.status}</small></span><span className="business-flow-arrow">→</span></button>
