@@ -17,10 +17,8 @@ const demos: Record<string, Demo> = {
 };
 
 const money = (value: number, currency = "USD") => new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 2 }).format(Number.isFinite(value) ? value : 0);
-const clean = (value: string) => value.trim();
 const findAddress = (value: string) => value.match(/\b\d{1,5}\s+[\w .'-]+(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln)\b/i)?.[0] || "";
 const findPhone = (value: string) => value.match(/(?:\+?\d[\d\s().-]{7,}\d)/)?.[0]?.trim() || "";
-const findEmail = (value: string) => value.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] || "";
 function Arrow(){return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>}
 
 export default function AutomationTestPage() {
@@ -39,11 +37,9 @@ export default function AutomationTestPage() {
   const [repeatDays, setRepeatDays] = useState("48");
   const [loggedHours, setLoggedHours] = useState("7");
   const [quotedHours, setQuotedHours] = useState("4");
-  const [email, setEmail] = useState("");
   const [stage, setStage] = useState(-1);
   const [activeTab, setActiveTab] = useState(0);
   const [approved, setApproved] = useState(false);
-  const [emailError, setEmailError] = useState("");
   const [aiLead, setAiLead] = useState<LeadAIResult | null>(null);
   const [aiLeadState, setAiLeadState] = useState<"idle"|"loading"|"ready"|"error">("idle");
   const [aiLeadError, setAiLeadError] = useState("");
@@ -153,14 +149,6 @@ export default function AutomationTestPage() {
     }
   }
   function approve() { setApproved(true); }
-  function sendOutput() {
-    setEmailError("");
-    const address = clean(email);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) { setEmailError("Enter a valid email address."); return; }
-    const body = tabs.map((tab, index) => `${tab.title}\n${tab.lines.join("\n")}`).join("\n\n");
-    const subject = `Workmate sample output · ${demo?.title || "Automation"}`;
-    window.location.href = `mailto:${encodeURIComponent(address)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  }
 
   if (!demo) return <main className="page-shell detail-page"><a className="brand" href="/">workmate<span>.</span></a><h1>Automation not found</h1><a href="/">Back to automations</a></main>;
 
@@ -210,10 +198,6 @@ export default function AutomationTestPage() {
       <div className="workspace-safety"><strong>Demo boundary</strong><span>Sample data only. This workspace does not connect to your inbox, calendar, CRM, accounting or supplier systems. Approval is simulated and does not trigger an external action.</span></div>
     </section>
 
-    <section className="output-email">
-      <div><span className="eyebrow">OPTIONAL · TAKE A COPY</span><h2>Want to see this in your inbox?</h2><p>Enter your email to open a pre-filled email draft with these sample results. You choose whether to send it.</p></div>
-      <div className="email-action"><label htmlFor="output-email-address">YOUR EMAIL (OPTIONAL)</label><div className="email-controls"><input id="output-email-address" type="email" autoComplete="email" maxLength={254} placeholder="you@example.com" value={email} onChange={e=>{setEmail(e.target.value);setEmailError("")}}/><button type="button" className="primary-button" onClick={sendOutput}>Send me this output <Arrow/></button></div>{emailError?<p className="email-error" role="alert">{emailError}</p>:null}<small>Opens your email app. Workmate does not store your address or send anything automatically.</small></div>
-    </section>
     <footer className="footer"><span>WORKMATE</span><span><a href="/">Back to home</a> · Sample mode</span></footer>
   </main>;
 }
