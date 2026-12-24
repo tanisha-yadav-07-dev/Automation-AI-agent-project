@@ -84,7 +84,7 @@ export default function Home() {
               </div>
               <div className="automation-bottom">
                 <p><strong>Why it matters</strong>{item.value}</p>
-                <a className="outline-button" href="/dashboard">Test this automation <Arrow /></a>
+                <a className="outline-button" href={`/automations/${item.number}`}>Test this automation <Arrow /></a>
               </div>
             </article>
           ))}
@@ -103,18 +103,21 @@ export default function Home() {
             <h3>3-way supplier invoice matcher</h3>
             <p>Compares supplier bills with purchase orders and delivery records. Flags overcharges, quantity mismatches and duplicate invoices before payment.</p>
             <strong>Protects cash from overbilling and double-payments.</strong>
+            <a className="advanced-test-link" href="/automations/04">Test this automation <Arrow /></a>
           </article>
           <article className="advanced-card">
             <span className="advanced-number">05 / JOB &amp; QUOTE HANDOFF</span>
             <h3>Email-to-job &amp; materials dispatcher</h3>
             <p>Turns an approved job email into a job record, checks stock, suggests a suitable technician slot and prepares a supplier order and deposit invoice for approval.</p>
             <strong>Reduces admin and avoids wasted trips without the right parts.</strong>
+            <a className="advanced-test-link" href="/automations/05">Test this automation <Arrow /></a>
           </article>
           <article className="advanced-card">
             <span className="advanced-number">06 / REVENUE &amp; RETENTION</span>
             <h3>Revenue leak &amp; margin auditor</h3>
             <p>Compares calendar, customer and billing records to spot completed work that was never invoiced, overdue repeat orders and unquoted extra work.</p>
             <strong>Finds missed revenue and helps retain valuable customers.</strong>
+            <a className="advanced-test-link" href="/automations/06">Test this automation <Arrow /></a>
           </article>
         </div>
       </section>
