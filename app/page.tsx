@@ -130,7 +130,7 @@ export default function Home() {
 
       <section className="closing-strip">
         <div><span className="eyebrow">YOUR BUSINESS, YOUR APPROVAL</span><h2>Automate the busywork.<br /><em>Keep the decisions.</em></h2></div>
-        <div className="closing-contact"><p>Want a demo automation for your business workflow? Message me.</p><a className="primary-button" href="mailto:automate.with.tanisha@gmail.com?subject=Business%20automation%20enquiry" aria-label="Send an email about a business automation"><svg viewBox="0 0 24 24" aria-hidden="true" className="gmail-icon"><path fill="#EA4335" d="M2.5 6.5 12 13.6l9.5-7.1V19a2 2 0 0 1-2 2h-1V9.2L12 15.1 5.5 9.2V21h-1a2 2 0 0 1-2-2z"/><path fill="#4285F4" d="M2.5 6.5V19a2 2 0 0 0 2 2h1V9.2z"/><path fill="#34A853" d="M18.5 9.2V21h1a2 2 0 0 0 2-2V6.5z"/><path fill="#FBBC04" d="M2.5 6.5 4.8 4.7 12 10.1l7.2-5.4 2.3 1.8-9.5 7.1z"/></svg>Send message</a></div>
+        <div className="closing-contact"><p>Want a demo automation for your business workflow? Message me.</p><a className="primary-button" href="https://mail.google.com/mail/?view=cm&fs=1&to=automate.with.tanisha%40gmail.com&su=Business%20automation%20enquiry" aria-label="Send an email about a business automation"><svg viewBox="0 0 24 24" aria-hidden="true" className="gmail-icon"><path fill="#EA4335" d="M2.5 6.5 12 13.6l9.5-7.1V19a2 2 0 0 1-2 2h-1V9.2L12 15.1 5.5 9.2V21h-1a2 2 0 0 1-2-2z"/><path fill="#4285F4" d="M2.5 6.5V19a2 2 0 0 0 2 2h1V9.2z"/><path fill="#34A853" d="M18.5 9.2V21h1a2 2 0 0 0 2-2V6.5z"/><path fill="#FBBC04" d="M2.5 6.5 4.8 4.7 12 10.1l7.2-5.4 2.3 1.8-9.5 7.1z"/></svg>Send message</a></div>
       </section>
 
       <footer className="footer"><span>WORKMATE</span><span>Sample mode · No live integrations</span></footer>
