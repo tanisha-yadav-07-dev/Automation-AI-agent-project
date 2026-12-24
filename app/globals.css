@@ -138,3 +138,18 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
  .closing-strip h2{font-size:32px}
  .closing-strip .primary-button{width:100%}
 }
+
+
+/* Advanced automation cards */
+.advanced-section{padding:38px 0 55px;border-top:1px solid rgba(53,38,31,.15)}
+.advanced-heading{margin-bottom:20px}
+.advanced-heading h2{font-family:'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;font-size:clamp(32px,4vw,45px);line-height:1.04;letter-spacing:-1.4px;margin:10px 0}
+.advanced-heading h2 em{font-style:normal;color:#079e87}
+.advanced-heading>p{font-size:12px;line-height:1.6;color:#71665e;margin:0}
+.advanced-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.advanced-card{min-width:0;padding:18px;border:1.5px solid rgba(53,38,31,.8);border-radius:13px;background:rgba(255,255,255,.58);display:flex;flex-direction:column;align-items:flex-start}
+.advanced-number{font-size:9px;line-height:1.5;letter-spacing:.75px;font-weight:700;color:#bd623a}
+.advanced-card h3{font-family:'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;font-size:21px;line-height:1.12;letter-spacing:-.35px;margin:13px 0 9px}
+.advanced-card p{font-size:11px;line-height:1.65;color:#71665e;margin:0 0 15px}
+.advanced-card strong{margin-top:auto;padding-top:11px;border-top:1px solid rgba(53,38,31,.14);font-size:10px;line-height:1.5;color:#2c5147}
+@media(max-width:760px){.advanced-section{padding:30px 0 40px}.advanced-grid{grid-template-columns:1fr;gap:10px}.advanced-card{padding:17px}.advanced-card h3{font-size:22px}}
