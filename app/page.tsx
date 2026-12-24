@@ -151,6 +151,53 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="governance-section" aria-labelledby="governance-title">
+        <div className="governance-copy">
+          <span className="eyebrow"><i /> GOVERNANCE &amp; CONTROL</span>
+          <h2 id="governance-title">Built for business owners who want speed without losing control</h2>
+          <p className="governance-lead">Most automation setups feel like a black box. Workmate runs with clear guardrails from day one—so repetitive work runs automatically while you stay in full command.</p>
+          <ul className="governance-points">
+            <li><span aria-hidden="true">✓</span><p><strong>Keep team data separated.</strong> Scoped workspaces keep billing, operations, and customer records cleanly separated.</p></li>
+            <li><span aria-hidden="true">✓</span><p><strong>Control which apps run, and what they can do.</strong> Restrict automations to approved actions—read and draft, never delete or refund.</p></li>
+            <li><span aria-hidden="true">✓</span><p><strong>Keep your accounts under your roof.</strong> All connections run on your own company accounts with revocable permissions.</p></li>
+            <li><span aria-hidden="true">✓</span><p><strong>Nothing goes out without your sign-off.</strong> Pause supplier payments, overcharge disputes, or custom quotes until you click Approve.</p></li>
+          </ul>
+        </div>
+        <div className="governance-visual" role="img" aria-label="Illustration of four automation controls: billing approval, scoped lead access, managed stock and dispatch keys, and guarded client billing">
+          <div className="governance-cards">
+            <article className="governance-card">
+              <div className="governance-card-top"><span className="governance-icon">▣</span><span className="governance-badge approval">Approval Gate</span></div>
+              <h3>Billing &amp; Payables</h3>
+              <p className="governance-meta">Limit:</p><strong className="governance-value">$500 auto-check</strong>
+              <span className="governance-status paused">◉ Paused for Sign-Off</span>
+              <div className="governance-tools" aria-hidden="true"><span>▤</span><span>▧</span><span>✉</span></div>
+            </article>
+            <article className="governance-card">
+              <div className="governance-card-top"><span className="governance-icon">♧</span><span className="governance-badge scoped">Scoped Access</span></div>
+              <h3>Lead &amp; Quotes</h3>
+              <p className="governance-meta">Action:</p><strong className="governance-value">Draft &amp; Book</strong>
+              <span className="governance-status approved">✓ Owner Approved</span>
+              <div className="governance-tools" aria-hidden="true"><span>✉</span><span>▢</span><span>☏</span></div>
+            </article>
+            <article className="governance-card">
+              <div className="governance-card-top"><span className="governance-icon">⬡</span><span className="governance-badge managed">Managed Keys</span></div>
+              <h3>Stock &amp; Dispatch</h3>
+              <p className="governance-meta">Rule:</p><strong className="governance-value">Alert if Low</strong>
+              <span className="governance-status oneclick">ϟ 1-Click Approve</span>
+              <div className="governance-tools" aria-hidden="true"><span>⬡</span><span>▢</span><span>▤</span></div>
+            </article>
+            <article className="governance-card">
+              <div className="governance-card-top"><span className="governance-icon">▧</span><span className="governance-badge guarded">Guardrailed</span></div>
+              <h3>Client Billing</h3>
+              <p className="governance-meta">Block:</p><strong className="governance-value">Refunds/Deletes</strong>
+              <span className="governance-status safe">♧ Verified Safe</span>
+              <div className="governance-tools" aria-hidden="true"><span>▤</span><span>✓</span><span>♧</span></div>
+            </article>
+          </div>
+          <span className="governance-spark" aria-hidden="true">✦</span>
+        </div>
+      </section>
+
       <section className="closing-strip">
         <div><span className="eyebrow">YOUR BUSINESS, YOUR APPROVAL</span><h2>Automate the busywork.<br /><em>Keep the decisions.</em></h2></div>
         <div className="closing-contact"><p>Want a demo automation for your business workflow? Send me a message.</p><form className="contact-form" onSubmit={sendContact}><label>Your name<input required maxLength={80} autoComplete="name" value={contact.name} onChange={e=>setContact(v=>({...v,name:e.target.value}))} /></label><label>Your email<input required type="email" maxLength={254} autoComplete="email" value={contact.email} onChange={e=>setContact(v=>({...v,email:e.target.value}))} /></label><label>Message<textarea required maxLength={3000} rows={4} value={contact.message} onChange={e=>setContact(v=>({...v,message:e.target.value}))} /></label><div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div><button className="primary-button" type="submit" disabled={contactStatus==="sending"}>{contactStatus==="sending"?"Sending…":"Send message"} <Arrow /></button>{contactStatus==="sent"?<p className="contact-feedback" role="status">Message sent. I’ll reply by email.</p>:null}{contactStatus==="error"?<p className="contact-feedback error" role="alert">{contactError}</p>:null}</form></div>
