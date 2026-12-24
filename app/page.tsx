@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { FormEvent } from "react";
 
 const automations = [
   {
@@ -35,7 +36,7 @@ export default function Home() {
   const [contactStatus, setContactStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [contactError, setContactError] = useState("");
 
-  async function sendContact(event: React.FormEvent<HTMLFormElement>) {
+  async function sendContact(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setContactStatus("sending");
     setContactError("");
