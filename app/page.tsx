@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 const automations = [
   {
     number: "01",
@@ -27,6 +31,30 @@ function Arrow() {
 }
 
 export default function Home() {
+  const [contact, setContact] = useState({ name: "", email: "", message: "" });
+  const [contactStatus, setContactStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [contactError, setContactError] = useState("");
+
+  async function sendContact(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setContactStatus("sending");
+    setContactError("");
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...contact, website: (event.currentTarget.elements.namedItem("website") as HTMLInputElement)?.value || "" }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || "Message could not be sent. Please try again later.");
+      setContactStatus("sent");
+      setContact({ name: "", email: "", message: "" });
+    } catch (error) {
+      setContactStatus("error");
+      setContactError(error instanceof Error ? error.message : "Message could not be sent. Please try again later.");
+    }
+  }
+
   return (
     <main className="page-shell landing-page">
       <header className="site-header">
@@ -124,7 +152,7 @@ export default function Home() {
 
       <section className="closing-strip">
         <div><span className="eyebrow">YOUR BUSINESS, YOUR APPROVAL</span><h2>Automate the busywork.<br /><em>Keep the decisions.</em></h2></div>
-        <div className="closing-contact"><p>Want a demo automation for your business workflow? Message me.</p><a className="primary-button" href="https://mail.google.com/mail/?view=cm&fs=1&to=automate.with.tanisha%40gmail.com&su=Business%20automation%20enquiry" aria-label="Send an email about a business automation"><svg viewBox="0 0 24 24" aria-hidden="true" className="gmail-icon"><path fill="#EA4335" d="M2.5 6.5 12 13.6l9.5-7.1V19a2 2 0 0 1-2 2h-1V9.2L12 15.1 5.5 9.2V21h-1a2 2 0 0 1-2-2z"/><path fill="#4285F4" d="M2.5 6.5V19a2 2 0 0 0 2 2h1V9.2z"/><path fill="#34A853" d="M18.5 9.2V21h1a2 2 0 0 0 2-2V6.5z"/><path fill="#FBBC04" d="M2.5 6.5 4.8 4.7 12 10.1l7.2-5.4 2.3 1.8-9.5 7.1z"/></svg>Send message</a></div>
+        <div className="closing-contact"><p>Want a demo automation for your business workflow? Send me a message.</p><form className="contact-form" onSubmit={sendContact}><label>Your name<input required maxLength={80} autoComplete="name" value={contact.name} onChange={e=>setContact(v=>({...v,name:e.target.value}))} /></label><label>Your email<input required type="email" maxLength={254} autoComplete="email" value={contact.email} onChange={e=>setContact(v=>({...v,email:e.target.value}))} /></label><label>Message<textarea required maxLength={3000} rows={4} value={contact.message} onChange={e=>setContact(v=>({...v,message:e.target.value}))} /></label><div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div><button className="primary-button" type="submit" disabled={contactStatus==="sending"}>{contactStatus==="sending"?"Sending…":"Send message"} <Arrow /></button>{contactStatus==="sent"?<p className="contact-feedback" role="status">Message sent. I’ll reply by email.</p>:null}{contactStatus==="error"?<p className="contact-feedback error" role="alert">{contactError}</p>:null}</form></div>
       </section>
 
       <footer className="footer"><span>WORKMATE</span><span>Sample mode · No live integrations</span></footer>
