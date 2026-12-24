@@ -422,3 +422,35 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
 .governance-spark{position:absolute;right:20px;bottom:13px;color:#ffffff;font-size:40px;line-height:1;opacity:.9}
 @media(max-width:900px){.governance-section{grid-template-columns:1fr;gap:24px}.governance-copy h2{max-width:650px}.governance-visual{min-height:390px}.governance-card{min-height:175px}}
 @media(max-width:600px){.governance-section{padding:27px 0 40px;gap:19px}.governance-copy h2{font-size:32px;letter-spacing:-1.1px;margin:14px 0}.governance-lead{font-size:13px}.governance-points{gap:11px}.governance-points p{font-size:11px}.governance-visual{min-height:0;padding:22px 15px 40px;border-radius:11px}.governance-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.governance-card{min-height:172px;padding:12px}.governance-card h3{font-size:12px}.governance-value{font-size:11px}.governance-spark{right:13px;bottom:8px;font-size:28px}}
+
+
+/* Automation 01: one clear customer-message task */
+.lead-video-only{padding:8px 0 30px;border-top:0}
+.lead-demo-video{width:100%;max-height:540px;aspect-ratio:16/9;object-fit:contain;background:#171717;border-radius:15px}
+.lead-simple{max-width:920px;margin:0 auto 46px;padding:clamp(20px,4vw,42px);border:1px solid rgba(53,38,31,.15);border-radius:18px;background:#fffdfa;box-shadow:0 10px 32px rgba(45,33,27,.07)}
+.lead-simple-heading{margin-bottom:23px}
+.lead-simple-heading h2{margin:9px 0;font:600 clamp(30px,4vw,42px)/1.1 'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;letter-spacing:-1.2px}
+.lead-simple-heading p{margin:0;color:#71665e;font-size:14px;line-height:1.65}
+.lead-message-box{display:grid;gap:9px;color:#81756c;font-size:10px;font-weight:800;letter-spacing:.8px}
+.lead-message-box textarea{width:100%;min-height:220px;resize:vertical;padding:20px;border:1px solid rgba(53,38,31,.23);border-radius:12px;background:#fff;color:#302a25;font:16px/1.7 Arial,Helvetica,sans-serif}
+.lead-message-box textarea:focus{outline:3px solid rgba(8,185,157,.2);border-color:#079e87}
+.lead-run-row,.lead-approve-row{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:15px}
+.lead-run-row>span,.lead-approve-row>span{font-size:11px;line-height:1.5;color:#71665e}
+.lead-run-row .primary-button{min-width:220px;justify-content:center}
+.lead-result{margin-top:24px;padding:22px;border:1px solid rgba(8,127,108,.2);border-radius:13px;background:#f7fbf8}
+.lead-result-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lead-result-top h3{margin:7px 0 0;font:600 25px/1.15 'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif}
+.lead-ready{padding:7px 10px;border-radius:99px;background:#e2f2e8;color:#286448;font-size:10px;font-weight:700;white-space:nowrap}
+.lead-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:22px 0}
+.lead-facts>div{min-width:0;display:grid;gap:5px}
+.lead-facts small{font-size:8px;letter-spacing:.8px;color:#81756c;font-weight:800}
+.lead-facts strong{font-size:13px;line-height:1.45;overflow-wrap:anywhere;color:#302a25}
+.lead-missing{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#fff3df;color:#875b1b;font-size:11px;line-height:1.5}
+.lead-reply{padding:15px;border-radius:9px;background:#fff;border:1px solid rgba(53,38,31,.12)}
+.lead-reply p{margin:8px 0 0;font-size:13px;line-height:1.7;color:#4f4942}
+.lead-approve-row{padding-top:14px;border-top:1px solid rgba(53,38,31,.12)}
+.lead-approve-row .approval-button{min-width:170px}
+.lead-demo-boundary{margin:13px 0 0;color:#81756c;font-size:10px;line-height:1.6}
+.lead-error{color:#b42318;font-size:12px}
+.lead-loading{display:flex;align-items:center;gap:12px;color:#087f6c;font-size:13px}
+@media(max-width:650px){.lead-demo-video{aspect-ratio:16/9}.lead-simple{padding:18px;margin-bottom:28px}.lead-message-box textarea{min-height:190px;padding:14px;font-size:14px}.lead-run-row,.lead-approve-row{align-items:stretch;flex-direction:column}.lead-run-row .primary-button,.lead-approve-row .approval-button{width:100%}.lead-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.lead-result{padding:15px}.lead-result-top h3{font-size:22px}}
