@@ -50,7 +50,6 @@ export default function Home() {
 
       <section className="tutorial-section">
         <div className="tutorial-copy">
-          <span className="tutorial-number">01</span>
           <h2>See how it works</h2>
           <p>Watch a short walkthrough, then try an automation with sample information. No setup required.</p>
         </div>
