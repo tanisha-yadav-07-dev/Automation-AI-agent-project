@@ -163,6 +163,31 @@ export default function AutomationTestPage() {
 
     <WorkflowExplainer number={number} />
 
+    {number === "01" ? <section className="lead-simple" aria-label="Try the lead responder">
+      <div className="lead-simple-heading"><span className="eyebrow">TRY IT WITH A CUSTOMER MESSAGE</span><h2>What did your customer say?</h2><p>Paste a real-style enquiry. Workmate will organise the details and prepare a reply for you.</p></div>
+      <label className="lead-message-box"><span> CUSTOMER MESSAGE </span><textarea value={message} maxLength={3000} rows={7} placeholder="Example: Hi, our kitchen sink is leaking. Can someone come tomorrow? My address is..." onChange={e=>{setMessage(e.target.value);changed()}} /></label>
+      <div className="lead-run-row"><span>Use fictional customer details for this demo.</span><button className="primary-button" type="button" onClick={runWorkflow} disabled={aiLeadState==="loading"}>{aiLeadState==="loading"?"Reading message…":"Automate this message"} <Arrow/></button></div>
+      {aiLeadState==="error"?<p className="lead-error" role="alert">{aiLeadError}</p>:null}
+      {aiLeadState==="loading"?<div className="lead-result lead-loading" role="status"><span className="waiting-pulse">●</span><strong>Workmate is reading the customer message…</strong></div>:null}
+      {aiLead ? <div className="lead-result" aria-live="polite">
+        <div className="lead-result-top"><div><span className="eyebrow">READY FOR YOUR REVIEW</span><h3>Here’s what Workmate picked up</h3></div><span className="lead-ready">✓ Organised</span></div>
+        <div className="lead-facts">
+          <div><small>CUSTOMER</small><strong>{aiLead.name || "Not provided"}</strong></div>
+          <div><small>PHONE</small><strong>{aiLead.phone || "Not provided"}</strong></div>
+          <div><small>SERVICE</small><strong>{aiLead.service || "Needs confirmation"}</strong></div>
+          <div><small>URGENCY</small><strong>{aiLead.urgency || "Needs review"}</strong></div>
+          <div><small>ADDRESS</small><strong>{aiLead.address || "Not provided"}</strong></div>
+          <div><small>REQUESTED TIME</small><strong>{aiLead.requestedTime || "Not specified"}</strong></div>
+        </div>
+        {aiLead.missing.length ? <p className="lead-missing">Still needed: {aiLead.missing.join(", ")}.</p>:null}
+        <div className="lead-reply"><span className="eyebrow">REPLY DRAFT</span><p>{aiLead.reply}</p></div>
+        <div className="lead-approve-row"><span>{approved?"You approved this draft in the demo. Nothing has been sent.":"Check the details before using this reply."}</span><button type="button" className="approval-button" onClick={approve} disabled={approved}>{approved?"Approved ✓":"Approve reply draft"}</button></div>
+      </div>:null}
+      <p className="lead-demo-boundary">Demo only: AI extracts the message and drafts a reply. It does not check a live calendar, create a booking or send a message.</p>
+    </section> : null}
+
+    {number !== "01" ? <>
+
     <section className="live-workspace" aria-label="Interactive automation workspace">
       <div className="workspace-heading"><div><span className="eyebrow">EDIT INPUT · WATCH OUTPUT</span><h2>Live workflow workspace</h2></div><span className="sample-status"><i/> SAMPLE DATA ONLY</span></div>
       <div className="workspace-grid">
@@ -197,6 +222,7 @@ export default function AutomationTestPage() {
       </div>
       <div className="workspace-safety"><strong>Demo boundary</strong><span>Sample data only. This workspace does not connect to your inbox, calendar, CRM, accounting or supplier systems. Approval is simulated and does not trigger an external action.</span></div>
     </section>
+    </> : null}
 
     <footer className="footer"><span>WORKMATE</span><span><a href="/">Back to home</a> · Sample mode</span></footer>
   </main>;
