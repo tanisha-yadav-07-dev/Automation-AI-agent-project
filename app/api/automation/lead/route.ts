@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
 const requestBuckets = new Map<string,{count:number;reset:number}>();
-function allowedRequest(ip:string){const now=Date.now();const current=requestBuckets.get(ip);if(!current||current.reset<=now){requestBuckets.set(ip,{count:1,reset:now+60_000});return true;}if(current.count>=6)return false;current.count+=1;return true;}
+function allowedRequest(ip:string){const now=Date.now();if(requestBuckets.size>1500){for(const [key,bucket] of requestBuckets){if(bucket.reset<=now)requestBuckets.delete(key);}}const current=requestBuckets.get(ip);if(!current||current.reset<=now){if(requestBuckets.size>2000)return false;requestBuckets.set(ip,{count:1,reset:now+60_000});return true;}if(current.count>=6)return false;current.count+=1;return true;}
 function fail(message:string,status:number){return NextResponse.json({error:message},{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}})}
 function validText(value:unknown,max:number){return typeof value==="string"&&value.length>0&&value.length<=max&&!/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(value)}
 export async function POST(request:Request){
