@@ -1,174 +1,100 @@
-"use client";
-
-import { useState } from "react";
-
-type WorkflowId = "invoice" | "matching" | "operations";
-type RunResult = {
-  workflow: string;
-  summary: string;
-  metrics: { label: string; value: string }[];
-  findings: { id: string; severity: "high" | "medium" | "info"; title: string; detail: string; action: string }[];
-  trace: string[];
-  demo: true;
-};
-
-const workflows: { id: WorkflowId; title: string; description: string; label: string }[] = [
-  { id: "invoice", title: "Invoice follow-up", description: "Find overdue invoices and prepare payment reminders.", label: "Receivables" },
-  { id: "matching", title: "Invoice matching", description: "Match supplier invoices to purchase orders and flag differences.", label: "Accounts payable" },
-  { id: "operations", title: "Daily operations", description: "Find overdue tasks and incomplete business records.", label: "Operations" },
+const automations = [
+  {
+    number: "01",
+    title: "Instant quote & lead responder",
+    pain: "A customer asks for a quote after hours. If the reply comes tomorrow, they may already have booked someone else.",
+    test: "Enter a rough customer request. See a clear reply, booking next step and organised lead details.",
+    value: "Reply while the customer is still ready to book.",
+  },
+  {
+    number: "02",
+    title: "Email-to-spreadsheet organiser",
+    pain: "Customer details arrive in messy emails and forms. Someone has to copy names, phone numbers and job notes by hand.",
+    test: "Paste one messy message. See the details separated into clean fields, with missing information flagged.",
+    value: "Stop spending evenings copying customer details between apps.",
+  },
+  {
+    number: "03",
+    title: "Smart review filter",
+    pain: "Good customers forget to leave reviews. Frustrated customers can publish a complaint before you know there is a problem.",
+    test: "Choose a sample 5-star or 2-star experience. See the right next step for each case.",
+    value: "Make it easier to ask happy customers for reviews and catch unhappy ones early.",
+  },
 ];
-
-const tones = ["Professional", "Friendly", "Concise", "Firm"] as const;
 
 function Arrow() {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
 }
 
-export default function Dashboard() {
-  const [active, setActive] = useState<WorkflowId>("invoice");
-  const [result, setResult] = useState<RunResult | null>(null);
-  const [running, setRunning] = useState(false);
-  const [error, setError] = useState("");
-  const [tone, setTone] = useState("Professional");
-  const [channel, setChannel] = useState<"email" | "whatsapp">("email");
-  const [draft, setDraft] = useState("");
-  const [drafting, setDrafting] = useState(false);
-  const selected = workflows.find((workflow) => workflow.id === active)!;
-
-  async function runWorkflow(id: WorkflowId) {
-    setActive(id);
-    setRunning(true);
-    setResult(null);
-    setError("");
-    try {
-      const response = await fetch("/api/operations/run", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ workflow: id }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Workflow failed");
-      setResult(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unexpected error");
-    } finally {
-      setRunning(false);
-    }
-  }
-
-  async function createDraft() {
-    setDrafting(true);
-    setError("");
-    try {
-      const response = await fetch("/api/operations/draft", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          channel,
-          tone: tone.toLowerCase(),
-          recipient: "Jordan",
-          company: "Northstar Studio",
-          invoice: "INV-2048",
-          amount: "£680.00",
-          dueDate: "18 December 2026",
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Draft failed");
-      setDraft(data.message);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unexpected error");
-    } finally {
-      setDrafting(false);
-    }
-  }
-
+export default function Home() {
   return (
-    <main className="page-shell">
+    <main className="page-shell landing-page">
       <header className="site-header">
         <a className="brand" href="/" aria-label="Workmate home">workmate<span>.</span></a>
-        <span className="demo-pill"><i /> Sample workspace</span>
+        <a className="header-link" href="/dashboard">Open demo dashboard <Arrow /></a>
       </header>
 
       <section className="hero">
         <div className="hero-copy">
-          <span className="eyebrow">BUSINESS AUTOMATION</span>
+          <span className="eyebrow">PRACTICAL BUSINESS AUTOMATION</span>
           <h1>Less admin.<br /><em>More time.</em></h1>
-          <p>Small business workflows, handled with clear checks and your approval.</p>
-          <a className="primary-button" href="#automations">Explore automations <Arrow /></a>
+          <p>Small business workflows that take repetitive work off your hands, while you stay in control.</p>
+          <a className="primary-button" href="#automations">See what you can automate <Arrow /></a>
         </div>
         <div className="hero-note" aria-label="Sample mode information">
           <span className="note-mark">✓</span>
-          <strong>Try it with sample data</strong>
-          <span>No accounts connected. Nothing gets sent or paid.</span>
+          <strong>Start with a safe demo</strong>
+          <span>Try sample workflows first. No accounts connected and nothing gets sent.</span>
         </div>
       </section>
 
-      <section className="section" id="automations">
-        <div className="section-title">
-          <div><span className="eyebrow">CHOOSE A WORKFLOW</span><h2>What needs doing?</h2></div>
-          <span className="small-count">03 WORKFLOWS</span>
+      <section className="tutorial-section">
+        <div className="tutorial-copy">
+          <span className="tutorial-number">01</span>
+          <h2>See how it works</h2>
+          <p>Watch a short walkthrough, then try an automation with sample information. No setup required.</p>
         </div>
-        <div className="workflow-grid">
-          {workflows.map((workflow, index) => (
-            <button
-              type="button"
-              key={workflow.id}
-              className={`workflow-card ${active === workflow.id ? "is-active" : ""}`}
-              onClick={() => { setActive(workflow.id); setResult(null); setError(""); }}
-              aria-pressed={active === workflow.id}
-            >
-              <span className="card-index">0{index + 1} / {workflow.label}</span>
-              <h3>{workflow.title}</h3>
-              <p>{workflow.description}</p>
-              <span className="card-link">{active === workflow.id ? "Selected" : "View workflow"} <Arrow /></span>
-            </button>
+        <div className="tutorial-video" aria-label="Tutorial video placeholder">
+          <div className="video-placeholder-content">
+            <span className="video-play" aria-hidden="true">▶</span>
+            <strong>Tutorial video</strong>
+            <span>Your video will appear here</span>
+          </div>
+          <span className="video-corner">VIDEO</span>
+        </div>
+      </section>
+
+      <section className="automation-section" id="automations">
+        <div className="automation-heading">
+          <span className="eyebrow">THREE USEFUL WORKFLOWS</span>
+          <h2>Give routine work<br /><em>to automation.</em></h2>
+          <p>Owners should automate the repeatable admin that slows down replies, creates data-entry work and lets customer issues slip through.</p>
+        </div>
+
+        <div className="automation-list">
+          {automations.map((item) => (
+            <article className="automation-card" key={item.number}>
+              <div className="automation-card-top">
+                <span className="automation-number">{item.number}</span>
+                <span className="automation-tag">BUSINESS WORKFLOW</span>
+              </div>
+              <h3>{item.title}</h3>
+              <div className="automation-details">
+                <div><span className="detail-label">THE PROBLEM</span><p>{item.pain}</p></div>
+                <div><span className="detail-label">TRY IT IN 30 SECONDS</span><p>{item.test}</p></div>
+              </div>
+              <div className="automation-bottom">
+                <p><strong>Why it matters</strong>{item.value}</p>
+                <a className="outline-button" href="/dashboard">Test this automation <Arrow /></a>
+              </div>
+            </article>
           ))}
         </div>
       </section>
 
-      <section className="workbench" aria-live="polite">
-        <div className="workbench-heading">
-          <div><span className="eyebrow">WORKFLOW PREVIEW</span><h2>{selected.title}</h2></div>
-          <button className="primary-button" type="button" onClick={() => runWorkflow(active)} disabled={running}>
-            {running ? "Running…" : "Run sample"} <Arrow />
-          </button>
-        </div>
-        {error && <p className="error-message" role="alert">{error}</p>}
-        {!result && <div className="empty-state">{running ? "Checking sample records…" : "Run this workflow to see its findings and checks."}</div>}
-        {result && (
-          <div className="result-area">
-            <div className="result-summary"><strong>{result.summary}</strong><span>Sample run complete</span></div>
-            <div className="metrics-grid">
-              {result.metrics.map((metric) => <div className="metric" key={metric.label}><span>{metric.label}</span><strong>{metric.value}</strong></div>)}
-            </div>
-            <div className="findings-list">
-              <h3>Findings <span>{result.findings.length}</span></h3>
-              {result.findings.map((finding) => (
-                <article className="finding" key={finding.id}>
-                  <i className={`severity ${finding.severity}`} />
-                  <div><strong>{finding.title}</strong><p>{finding.detail}</p><small>{finding.action}</small></div>
-                  <span className="severity-text">{finding.severity}</span>
-                </article>
-              ))}
-            </div>
-            <details className="execution-trace"><summary>Execution details</summary>{result.trace.map((line, index) => <p key={index}>{String(index + 1).padStart(2, "0")}　{line}</p>)}</details>
-            <p className="safe-note">Sample data only. No external records or services were changed.</p>
-          </div>
-        )}
-      </section>
-
-      <section className="message-section" id="messages">
-        <div className="message-intro"><span className="eyebrow">MESSAGE DRAFTS</span><h2>Sound like you.</h2><p>Prepare a payment reminder in your preferred tone.</p></div>
-        <div className="message-panel">
-          <div className="message-controls">
-            <label>Channel<select value={channel} onChange={(event) => { setChannel(event.target.value as "email" | "whatsapp"); setDraft(""); }}><option value="email">Email</option><option value="whatsapp">WhatsApp</option></select></label>
-            <label>Tone<select value={tone} onChange={(event) => { setTone(event.target.value); setDraft(""); }}>{tones.map((item) => <option key={item}>{item}</option>)}</select></label>
-          </div>
-          <button className="primary-button draft-button" type="button" onClick={createDraft} disabled={drafting}>{drafting ? "Preparing…" : "Create draft"} <Arrow /></button>
-          {draft && <div className="draft-result"><div><strong>Draft ready</strong><span>Not sent</span></div><p>{draft}</p><button type="button" onClick={() => navigator.clipboard?.writeText(draft)}>Copy draft</button></div>}
-        </div>
-        <p className="message-disclaimer">Drafts use sample details and server-side templates. Sending is disabled.</p>
+      <section className="closing-strip">
+        <div><span className="eyebrow">YOUR BUSINESS, YOUR APPROVAL</span><h2>Automate the busywork.<br /><em>Keep the decisions.</em></h2></div>
+        <a className="primary-button" href="/dashboard">Explore the demo dashboard <Arrow /></a>
       </section>
 
       <footer className="footer"><span>WORKMATE</span><span>Sample mode · No live integrations</span></footer>
