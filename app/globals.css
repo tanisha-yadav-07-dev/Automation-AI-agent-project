@@ -298,13 +298,13 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
 @media(prefers-reduced-motion:reduce){.waiting-pulse{animation:none}}
 
 
-/* Scroll-driven explainer shared by all six automation pages */
+/* Auto-playing, selectable explainer shared by all six automation pages */
 .explainer-section{padding:30px 0 58px;border-top:1px solid rgba(53,38,31,.15)}
 .explainer-heading{max-width:760px;margin:0 0 26px}
 .explainer-heading h2{font-family:'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;font-size:clamp(30px,4vw,45px);line-height:1.06;letter-spacing:-1.4px;margin:11px 0}
 .explainer-heading>p{font-size:12px;line-height:1.7;color:#71665e;margin:0}
-.explainer-layout{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:clamp(24px,4vw,58px);align-items:start}
-.explainer-visual-wrap{position:sticky;top:22px;min-width:0}
+.explainer-layout{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);gap:clamp(24px,4vw,58px);align-items:center}
+.explainer-visual-wrap{min-width:0}
 .explainer-visual{position:relative;isolation:isolate;aspect-ratio:1/1;min-height:350px;display:grid;place-items:center;overflow:hidden;border-radius:5px;background:linear-gradient(145deg,#f6bd85 0%,#f18c4f 48%,#e95d26 100%);transition:background .45s ease}
 .explainer-visual.stage-1{background:linear-gradient(145deg,#c7e5d8,#72b9a0 55%,#278d79)}
 .explainer-visual.stage-2{background:linear-gradient(145deg,#f2dba4,#d8a65c 55%,#bd713d)}
@@ -332,26 +332,35 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
 .orbit-one{transform:scale(1.16)}
 .orbit-two{transform:scale(1.38);border-style:dashed;opacity:.7}
 .explainer-visual-caption{font-size:9px;line-height:1.5;color:#81756c;margin:10px 0 0}
-.explainer-steps{position:relative}
-.explainer-steps:before{content:"";position:absolute;left:17px;top:22px;bottom:22px;width:1px;background:linear-gradient(#df8b52,#d9d0c3)}
-.explainer-step{position:relative;display:grid;grid-template-columns:36px minmax(0,1fr);gap:13px;min-height:164px;padding:7px 0 24px;opacity:.52;transition:opacity .3s ease}
-.explainer-step.active,.explainer-step.passed{opacity:1}
-.explainer-step-number{position:relative;z-index:1;width:34px;height:34px;display:grid;place-items:center;border:1px solid #d5c9bc;border-radius:50%;background:#fffaf0;color:#9b8c7d;font-size:10px;transition:all .3s ease}
-.explainer-step.active .explainer-step-number,.explainer-step.passed .explainer-step-number{border-color:#e76a2e;background:#e76a2e;color:white;box-shadow:0 0 0 4px rgba(231,106,46,.1)}
-.explainer-step h3{font-family:'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;font-size:clamp(18px,2vw,23px);line-height:1.2;margin:2px 0 8px}
-.explainer-step p{font-size:12px;line-height:1.7;color:#71665e;margin:0;max-width:450px}
+.explainer-steps{display:grid;gap:10px;min-width:0}
+.explainer-step{min-width:0;opacity:.72;transition:opacity .25s ease,transform .25s ease}
+.explainer-step.active{opacity:1;transform:translateX(3px)}
+.explainer-step-button{width:100%;min-height:104px;display:grid;grid-template-columns:38px minmax(0,1fr) 18px;align-items:start;gap:12px;padding:15px 14px;border:1px solid rgba(53,38,31,.2);border-radius:11px;background:rgba(255,253,247,.82);color:inherit;text-align:left;cursor:pointer;transition:border-color .25s ease,background .25s ease,box-shadow .25s ease}
+.explainer-step-button:hover{border-color:#b7a99b;background:#fffdfa}
+.explainer-step.active .explainer-step-button{border-color:#e76a2e;background:#fff8ef;box-shadow:0 5px 16px rgba(75,47,29,.08)}
+.explainer-step-button:focus-visible{outline:3px solid rgba(8,185,157,.3);outline-offset:3px}
+.explainer-step-number{width:34px;height:34px;display:grid;place-items:center;border:1px solid #d5c9bc;border-radius:50%;background:#fffaf0;color:#9b8c7d;font-size:10px;transition:all .25s ease}
+.explainer-step.active .explainer-step-number{border-color:#e76a2e;background:#e76a2e;color:#fff;box-shadow:0 0 0 4px rgba(231,106,46,.1)}
+.explainer-step-copy{display:flex;flex-direction:column;gap:7px;min-width:0}
+.explainer-step-copy strong{font-family:'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;font-size:clamp(17px,1.8vw,21px);line-height:1.2;font-weight:600}
+.explainer-step-copy>span{font-size:11px;line-height:1.6;color:#71665e}
+.explainer-step-arrow{padding-top:7px;color:#a69a8e;font-size:15px;transition:transform .25s ease,color .25s ease}
+.explainer-step.active .explainer-step-arrow{color:#e76a2e;transform:translate(2px,-2px)}
 @keyframes explainer-arrive{from{opacity:.45;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){
  .explainer-section{padding:25px 0 38px}
  .explainer-layout{grid-template-columns:minmax(0,1fr);gap:18px}
- .explainer-visual-wrap{top:8px;z-index:3}
  .explainer-visual{min-height:0;aspect-ratio:1/1;max-height:min(88vw,470px)}
  .explainer-window{width:78%;min-height:0;aspect-ratio:1/1;padding:clamp(12px,4vw,20px)}
  .explainer-screen-label{margin:12px 0 7px}
  .explainer-screen-card{min-height:90px;padding:11px}
  .explainer-flow{margin:14px 0 10px}
- .explainer-step{min-height:142px;padding-bottom:19px}
- .explainer-steps:before{bottom:20px}
- .explainer-step p{font-size:11px}
+ .explainer-steps{grid-template-columns:1fr 1fr;gap:8px}
+ .explainer-step-button{min-height:126px;grid-template-columns:30px minmax(0,1fr);gap:8px;padding:11px}
+ .explainer-step-number{width:28px;height:28px}
+ .explainer-step-copy strong{font-size:16px}
+ .explainer-step-copy>span{font-size:10px}
+ .explainer-step-arrow{display:none}
 }
-@media(prefers-reduced-motion:reduce){.explainer-visual,.explainer-step,.explainer-step-number,.explainer-flow-step span,.explainer-flow-step i{transition:none}.explainer-window,.explainer-screen-card{animation:none}}
+@media(max-width:420px){.explainer-steps{grid-template-columns:1fr}.explainer-step-button{min-height:90px;grid-template-columns:30px minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.explainer-visual,.explainer-step,.explainer-step-number,.explainer-flow-step span,.explainer-flow-step i,.explainer-step-button,.explainer-step-arrow{transition:none}.explainer-window,.explainer-screen-card{animation:none}}
