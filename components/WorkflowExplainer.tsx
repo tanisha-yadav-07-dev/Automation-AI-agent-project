@@ -74,7 +74,7 @@ export default function WorkflowExplainer({ number }: { number: string }) {
           <div className="explainer-window">
             <div className="explainer-window-top"><span className="explainer-window-mark">w.</span><span>WORKMATE WORKFLOW</span><span className="explainer-live"><i/> SAMPLE</span></div>
             <div className="explainer-screen-label">{current.screen}</div>
-            <div className="explainer-screen-card">
+            <div key={active} className="explainer-screen-card">
               <div className="explainer-card-icon">{active===0?"↳":active===1?"⌘":active===2?"✓":"✳"}</div>
               <div className="explainer-card-copy"><strong>{current.title}</strong><p>{current.detail}</p></div>
             </div>
