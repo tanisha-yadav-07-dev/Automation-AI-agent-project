@@ -17,7 +17,7 @@ export async function POST(request:Request){
  if(!parsed.ok)return fail(parsed.error,parsed.status);
  if(!parsed.value||typeof parsed.value!=="object"||Array.isArray(parsed.value))return fail("Invalid request body.",400);
  const message=(parsed.value as Record<string,unknown>).message;
- if(!validText(message,3000)||!message.trim())return fail("Enter a customer message under 3,000 characters.",400);
+ if(typeof message!=="string"||!validText(message,3000)||!message.trim())return fail("Enter a customer message under 3,000 characters.",400);
  const apiKey=process.env.GROQ_API_KEY;
  if(!apiKey)return fail("AI service is not configured.",503);
  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);
