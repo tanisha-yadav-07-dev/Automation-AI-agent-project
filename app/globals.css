@@ -364,3 +364,9 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
 }
 @media(max-width:420px){.explainer-steps{grid-template-columns:1fr}.explainer-step-button{min-height:90px;grid-template-columns:30px minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.explainer-visual,.explainer-step,.explainer-step-number,.explainer-flow-step span,.explainer-flow-step i,.explainer-step-button,.explainer-step-arrow{transition:none}.explainer-window,.explainer-screen-card{animation:none}}
+
+
+/* Hero video */
+.hero-video-frame{width:min(43%,480px);min-width:300px;flex-shrink:0;overflow:hidden;border:1.5px solid var(--line);border-radius:16px;background:#211b16;box-shadow:var(--shadow);transform:rotate(1deg)}
+.hero-video{display:block;width:100%;height:auto;max-height:320px;aspect-ratio:16/9;object-fit:contain;background:#211b16}
+@media(max-width:760px){.hero{gap:25px}.hero-video-frame{width:100%;min-width:0;max-width:560px;margin:22px 3px 8px;transform:none}.hero-video{max-height:none}}
