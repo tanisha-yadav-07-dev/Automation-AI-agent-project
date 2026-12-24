@@ -39,7 +39,7 @@ const flows:Record<string,Flow>={
 {title:"Quoted and actual time are compared",copy:"Crew hours are checked against the agreed scope to reveal possible unbilled extras.",node:"Quoted 4h · Logged 7h",status:"SCOPE VARIANCE"},
 {title:"You review the action list",copy:"Each finding includes its evidence and a suggested next step. You decide what is valid.",node:"Evidence → Owner review → Action",status:"AWAITING YOU"}]}
 };
-const videoUrl="https://raw.githubusercontent.com/tanisha-yadav-07-dev/Automation-AI-agent-project/main/workmate.%20Automation%20Setup%20Offer%20(online-video-cutter.com).mp4";
+const videoUrl="https://raw.githubusercontent.com/tanisha-yadav-07-dev/Automation-AI-agent-project/main/Lead%20saved%20in%205%20seconds%20(online-video-cutter.com).mp4";
 export default function WorkflowExplainer({number}:{number:string}){
  const flow=flows[number];const [active,setActive]=useState(0);
  useEffect(()=>{setActive(0)},[number]);
