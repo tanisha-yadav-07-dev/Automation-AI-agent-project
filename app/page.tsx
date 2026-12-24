@@ -153,7 +153,7 @@ export default function Home() {
 
       <section className="governance-section" aria-labelledby="governance-title">
         <div className="governance-copy">
-          <span className="eyebrow"><i /> GOVERNANCE &amp; CONTROL</span>
+          <span className="eyebrow"><i /> HUMAN-APPROVED AUTOMATIONS</span>
           <h2 id="governance-title">Built for business owners who want speed without losing control</h2>
           <p className="governance-lead">Most automation setups feel like a black box. Workmate runs with clear guardrails from day one—so repetitive work runs automatically while you stay in full command.</p>
           <ul className="governance-points">
