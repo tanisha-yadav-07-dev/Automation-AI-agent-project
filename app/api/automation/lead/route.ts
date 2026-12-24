@@ -4,9 +4,15 @@ import { readJsonLimited } from "@/lib/read-json";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+const requestBuckets = new Map<string,{count:number;reset:number}>();
+function allowedRequest(ip:string){const now=Date.now();const current=requestBuckets.get(ip);if(!current||current.reset<=now){requestBuckets.set(ip,{count:1,reset:now+60_000});return true;}if(current.count>=6)return false;current.count+=1;return true;}
 function fail(message:string,status:number){return NextResponse.json({error:message},{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}})}
 function validText(value:unknown,max:number){return typeof value==="string"&&value.length>0&&value.length<=max&&!/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(value)}
 export async function POST(request:Request){
+ const origin=request.headers.get("origin");
+ if(!origin||origin!==new URL(request.url).origin)return fail("Request origin rejected.",403);
+ const ip=request.headers.get("x-real-ip")||"unknown";
+ if(!allowedRequest(ip))return fail("Too many attempts. Wait one minute and try again.",429);
  const parsed=await readJsonLimited(request,4096);
  if(!parsed.ok)return fail(parsed.error,parsed.status);
  if(!parsed.value||typeof parsed.value!=="object"||Array.isArray(parsed.value))return fail("Invalid request body.",400);
