@@ -37,7 +37,7 @@ export default function Home() {
       <section className="hero">
         <div className="hero-copy">
           <span className="eyebrow">PRACTICAL BUSINESS AUTOMATION</span>
-          <h1>Automate the busywork.<br /><em>Keep the decisions.</em></h1>
+          <h1><span>Automate busywork.</span><em>Keep decisions.</em></h1>
           <p>Small business workflows that take repetitive work off your hands, while you stay in control.</p>
           <a className="primary-button" href="#automations">See what you can automate <Arrow /></a>
         </div>
