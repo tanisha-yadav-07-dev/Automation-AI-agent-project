@@ -41,25 +41,17 @@ export default function Home() {
           <p>Small business workflows that take repetitive work off your hands, while you stay in control.</p>
           <a className="primary-button" href="#automations">See what you can automate <Arrow /></a>
         </div>
-        <div className="hero-note" aria-label="Sample mode information">
-          <span className="note-mark">✓</span>
-          <strong>Start with a safe demo</strong>
-          <span>Try sample workflows first. No accounts connected and nothing gets sent.</span>
-        </div>
-      </section>
-
-      <section className="tutorial-section">
-        <div className="tutorial-copy">
-          <h2>See how it works</h2>
-          <p>Watch a short walkthrough, then try an automation with sample information. No setup required.</p>
-        </div>
-        <div className="tutorial-video" aria-label="Tutorial video placeholder">
-          <div className="video-placeholder-content">
-            <span className="video-play" aria-hidden="true">▶</span>
-            <strong>Tutorial video</strong>
-            <span>Your video will appear here</span>
-          </div>
-          <span className="video-corner">VIDEO</span>
+        <div className="hero-video-frame">
+          <video
+            className="hero-video"
+            controls
+            playsInline
+            preload="metadata"
+            aria-label="Workmate automation setup overview"
+          >
+            <source src="https://raw.githubusercontent.com/tanisha-yadav-07-dev/Automation-AI-agent-project/main/workmate.%20Automation%20Setup%20Offer%20(online-video-cutter.com).mp4" type="video/mp4" />
+            Your browser does not support the video element.
+          </video>
         </div>
       </section>
 
