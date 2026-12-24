@@ -25,7 +25,7 @@ export default function AutomationTestPage() {
   const params = useParams<{ slug: string }>();
   const number = String(params.slug || "").replace(/^0+/, "").padStart(2, "0");
   const demo = demos[number];
-  const [message, setMessage] = useState("Hi, I'm Sarah (07700 900412). Our kitchen sink pipe burst tonight at 14 Oak Lane. Can someone come tomorrow morning? How much is a callout?");
+  const [message, setMessage] = useState(number === "02" ? "Hey, booked in David Miller for full house deep clean next Tue. His number is 555-019-2834, 4 bed 2 bath, address 88 Pine Rd. Needs carpet steam too. Forgot to ask if he has pets." : "Hi, I'm Sarah (07700 900412). Our kitchen sink pipe burst tonight at 14 Oak Lane. Can someone come tomorrow morning? How much is a callout?");
   const [rating, setRating] = useState("2");
   const [comment, setComment] = useState("Technician arrived 40 mins late and left mud on the hallway rug.");
   const [quantity, setQuantity] = useState("12");
@@ -172,9 +172,7 @@ export default function AutomationTestPage() {
             {tabs.map((tab,index)=><button key={tab.title} type="button" role="tab" aria-selected={activeTab===index} className={`workflow-tab ${activeTab===index?"selected":""} ${stage>index?"filled":""}`} onClick={()=>setActiveTab(index)}><span>{String(index+1).padStart(2,"0")}</span>{tab.title}<i>{stage>index?"✓":stage===index?"●":"○"}</i></button>)}
           </div>
           <div className="tab-output" role="tabpanel">
-            <span className="tab-eyebrow">{tabs[activeTab]?.eyebrow}</span>
-            <h4>{tabs[activeTab]?.title}</h4>
-            {tabs[activeTab]?.lines.map((line,index)=><p key={index} className={/⚠|🚫|HOLD|overdue|extra hour|Missing:/i.test(line)?"output-warning":/draft|ready|no .*sent|no .*created|sample/i.test(line)?"output-note":""}>{line}</p>)}
+            {stage > activeTab ? <><span className="tab-eyebrow">{tabs[activeTab]?.eyebrow}</span><h4>{tabs[activeTab]?.title}</h4>{tabs[activeTab]?.lines.map((line,index)=><p key={index} className={/⚠|🚫|HOLD|overdue|extra hour|Missing:/i.test(line)?"output-warning":/draft|ready|no .*sent|no .*created|sample/i.test(line)?"output-note":""}>{line}</p>)}</> : <div className="tab-waiting"><span className="waiting-pulse">●</span><strong>{stage < 0 ? "Ready to process your edits" : "Processing this step…"}</strong><p>{stage < 0 ? "Run the workflow to watch this tab fill. Change the input at any time and run it again." : "The next output is being prepared from your edited sample input."}</p></div>}
           </div>
           <div className="workflow-progress" aria-label={`${Math.max(0,Math.min(stage,tabs.length))} of ${tabs.length} steps completed`}><div><span>WORKFLOW PROGRESS</span><strong>{Math.max(0,Math.min(stage,tabs.length))}/{tabs.length} steps</strong></div><div className="progress-track"><i style={{width:`${Math.max(0,Math.min(100,(stage/tabs.length)*100))}%`}}/></div></div>
           <div className="human-approval">
