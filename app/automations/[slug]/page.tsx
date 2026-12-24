@@ -43,6 +43,9 @@ export default function AutomationTestPage() {
   const [activeTab, setActiveTab] = useState(0);
   const [approved, setApproved] = useState(false);
   const [emailError, setEmailError] = useState("");
+  const [aiLead, setAiLead] = useState<any>(null);
+  const [aiLeadState, setAiLeadState] = useState<"idle"|"loading"|"ready"|"error">("idle");
+  const [aiLeadError, setAiLeadError] = useState("");
 
   const parsed01 = useMemo(() => {
     const name = message.match(/(?:I'm|I am|this is|name is)\s+([A-Z][a-z]+)/i)?.[1] || message.match(/^\s*Hi[, ]+([A-Z][a-z]+)/i)?.[1] || "Customer";
@@ -70,11 +73,15 @@ export default function AutomationTestPage() {
   }, [message]);
 
   const tabs: Tab[] = useMemo(() => {
-    if (number === "01") return [
-      { title: "Lead card", eyebrow: "01 · LEAD RECORD", lines: [`Name: ${parsed01.name}`, `Phone: ${parsed01.phone || "Not provided"}`, `Urgency: ${parsed01.urgent ? "High · Emergency leak / urgent request" : "Standard · Needs triage"}`, `Service: ${parsed01.service}`, `Address: ${parsed01.address || "Missing — request before dispatch"}`] },
-      { title: "Pricing & slot check", eyebrow: "02 · SAMPLE AVAILABILITY", lines: ["Callout rate: £85 (illustrative sample rate)", "Next open slot: Tomorrow · 8:30 AM (sample calendar)", "Availability is a demonstration value, not a live booking-system check."] },
-      { title: "Ready-to-send reply", eyebrow: "03 · DRAFT ONLY", lines: [parsed01.reply, parsed01.missing.length ? "Booking link: Not created — collect the missing details first." : "Booking step: Prepare a booking link after a human confirms the slot."] },
-    ];
+    if (number === "01") {
+      const lead = aiLead;
+      const missing = lead?.missing || parsed01.missing;
+      return [
+        { title: "Lead understood", eyebrow: "01 · GROQ AI EXTRACTION", lines: [`Name: ${lead?.name || parsed01.name}`, `Phone: ${lead?.phone || parsed01.phone || "Not provided"}`, `Service: ${lead?.service || parsed01.service}`, `Urgency: ${lead?.urgency || (parsed01.urgent ? "High · urgent request" : "Standard · needs triage")}`, `Address: ${lead?.address || parsed01.address || "Missing — request before dispatch"}`, `Booking intent: ${lead?.bookingIntent || "Not classified yet"}`] },
+        { title: "Availability & price", eyebrow: "02 · DEMO BUSINESS RULES", lines: ["Illustrative callout rate: £85", "Illustrative opening: Tomorrow · 8:30 AM", "Sample values only. A real calendar and pricing connection is required for live availability."] },
+        { title: "Customer reply", eyebrow: "03 · DRAFT — OWNER APPROVAL", lines: [lead?.reply || parsed01.reply, missing.length ? `Still needed: ${missing.join(", ")}.` : "Details extracted. Confirm the sample slot before creating a real booking.", "No booking is created and no message is sent by this demo."] },
+      ];
+    }
     if (number === "02") return [
       { title: "Spreadsheet row", eyebrow: "01 · STRUCTURED FIELDS", lines: [`Client: ${parsed02.name}`, `Phone: ${parsed02.phone}`, `Service: ${parsed02.service}`, `Bedrooms / bathrooms: ${parsed02.beds} / ${parsed02.baths}`, `Address: ${parsed02.address}`, `Notes: ${parsed02.notes}`] },
       { title: "Missing info flags", eyebrow: "02 · DATA QUALITY", lines: parsed02.missing.length ? [`⚠ Missing: ${parsed02.missing.join(" & ")}`, "Record status: Needs clarification before scheduling."] : ["No required details are missing in this sample.", "Record status: Ready for a human data-quality check."] },
@@ -129,8 +136,21 @@ export default function AutomationTestPage() {
     return () => window.clearTimeout(timer);
   }, [stage, tabs.length]);
 
-  function changed() { setStage(-1); setActiveTab(0); setApproved(false); }
-  function runWorkflow() { setApproved(false); setActiveTab(0); setStage(0); }
+  function changed() { setStage(-1); setActiveTab(0); setApproved(false); if(number==="01"){setAiLead(null);setAiLeadState("idle");setAiLeadError("");} }
+  async function runWorkflow() {
+    setApproved(false); setActiveTab(0); setStage(0);
+    if(number!=="01") return;
+    setAiLead(null); setAiLeadError(""); setAiLeadState("loading");
+    try {
+      const response=await fetch("/api/automation/lead",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
+      const data=await response.json();
+      if(!response.ok) throw new Error("AI request failed");
+      setAiLead(data); setAiLeadState("ready");
+    } catch {
+      setAiLeadState("error");
+      setAiLeadError("AI parsing is unavailable. Configure GROQ_API_KEY in the server environment and retry.");
+    }
+  }
   function approve() { setApproved(true); }
   function sendOutput() {
     setEmailError("");
