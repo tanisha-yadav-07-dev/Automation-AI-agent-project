@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
+import WorkflowExplainer from "@/components/WorkflowExplainer";
 
 type Tab = { title: string; eyebrow: string; lines: string[] };
 type Demo = { title: string; description: string; benefit: string; prompt: string; approval: string };
@@ -150,6 +151,8 @@ export default function AutomationTestPage() {
       <p>{demo.description}</p>
       <div className="workspace-benefit"><strong>Why it matters</strong><span>{demo.benefit}</span></div>
     </section>
+
+    <WorkflowExplainer number={number} />
 
     <section className="live-workspace" aria-label="Interactive automation workspace">
       <div className="workspace-heading"><div><span className="eyebrow">EDIT INPUT · WATCH OUTPUT</span><h2>Live workflow workspace</h2></div><span className="sample-status"><i/> SAMPLE DATA ONLY</span></div>
