@@ -80,6 +80,8 @@ export async function POST(request:Request) {
     if(code==="DATABASE_NOT_CONFIGURED") return json({error:"Proposal storage is not configured yet. Please try again later."},503);
     if(code==="AI_NOT_CONFIGURED") return json({error:"The proposal assistant is temporarily unavailable."},503);
     if(code==="QUOTE_CONFIGURATION_INVALID") return json({error:"The quote settings need an owner review before a price can be shown."},503);
+    if(code.startsWith("DATABASE_REQUEST_FAILED:") || code==="DATABASE_INSERT_FAILED") return json({error:"Workmate could not save this proposal because proposal storage is temporarily unavailable. No booking was created. Please try again later."},503);
+    if(code==="AI_UPSTREAM_FAILED" || code==="AI_OUTPUT_INVALID") return json({error:"The proposal assistant could not produce a reliable response. Please try again."},502);
     return json({error:"We could not prepare your proposal right now. Please try again."},502);
   }
 }
