@@ -15,6 +15,7 @@ create table if not exists public.workmate_proposals (
   updated_at timestamptz not null default now(),
   expires_at timestamptz not null default (now() + interval '24 hours')
 );
+alter table public.workmate_proposals add column if not exists assistant_pending_until timestamptz;
 create index if not exists workmate_proposals_expiry_idx on public.workmate_proposals (expires_at);
 
 create table if not exists public.workmate_messages (
@@ -65,7 +66,7 @@ alter table public.workmate_agreements enable row level security;
 alter table public.workmate_email_outbox enable row level security;
 
 revoke all on table public.workmate_proposals, public.workmate_messages,
-  public.workmate_agreements, public.workmate_email_outbox from anon, authenticated;
+  public.workmate_agreements, public.workmate_email_outbox from public, anon, authenticated;
 grant select, insert, update on table public.workmate_proposals to service_role;
 grant select, insert on table public.workmate_messages to service_role;
 grant select, insert on table public.workmate_agreements to service_role;
