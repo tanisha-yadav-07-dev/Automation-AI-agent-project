@@ -36,7 +36,7 @@ async function verifyTurnstile(token: string, request: Request): Promise<"valid"
   const secret = process.env.TURNSTILE_SECRET_KEY;
   const expectedHostname = process.env.TURNSTILE_EXPECTED_HOSTNAME?.trim().toLowerCase();
   const requestHostname = new URL(request.url).hostname.toLowerCase();
-  if (!secret || !expectedHostname) return "configuration";\n  if (requestHostname !== expectedHostname) return "configuration";
+  if (!secret || !expectedHostname || requestHostname !== expectedHostname) return "configuration";
   const body = new URLSearchParams({ secret, response: token });
   const remoteIp = request.headers.get("x-real-ip");
   if (remoteIp && remoteIp.length <= 64) body.set("remoteip", remoteIp);
@@ -52,9 +52,9 @@ async function verifyTurnstile(token: string, request: Request): Promise<"valid"
     return result.success === true &&
       typeof result.hostname === "string" &&
       result.hostname.toLowerCase() === expectedHostname &&
-      result.action === "groq_lead";
+      result.action === "groq_lead" ? "valid" : "invalid";
   } catch {
-    return false;
+    return "unavailable";
   } finally {
     clearTimeout(timeout);
   }
