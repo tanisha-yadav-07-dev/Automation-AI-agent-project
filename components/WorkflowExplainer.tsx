@@ -46,8 +46,8 @@ export default function WorkflowExplainer({number}:{number:string}){
  const pinned=()=>!!pin.current&&getComputedStyle(pin.current).position==="sticky";
  useEffect(()=>{setActive(0);if(number!=="02"&&number!=="06")return;const total=number==="06"?5:4;let frame=0;
   const update=()=>{frame=0;const el=track.current;if(!el||!pin.current||!pinned())return;const distance=el.offsetHeight-pin.current.offsetHeight;if(distance<=0)return;
-   const progress=Math.min(1,Math.max(0,-el.getBoundingClientRect().top/distance));const step=Math.min(3,Math.floor(progress*4));
-   el.style.setProperty("--segment",String(Math.min(1,progress*4-step)));setActive(step)};
+   const progress=Math.min(1,Math.max(0,-el.getBoundingClientRect().top/distance));const step=Math.min(total-1,Math.floor(progress*total));
+   el.style.setProperty("--segment",String(Math.min(1,progress*total-step)));setActive(step)};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(update)};update();window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",schedule);
   return()=>{cancelAnimationFrame(frame);window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule)};
  },[number]);
