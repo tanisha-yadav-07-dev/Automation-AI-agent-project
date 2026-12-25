@@ -73,3 +73,9 @@
 .review-demo-video{display:block;width:100%;max-height:690px;aspect-ratio:16/9;object-fit:contain;background:#171717;border-radius:16px;box-shadow:0 18px 48px rgba(45,33,27,.12)}
 .review-video-copy{max-width:760px;margin:22px auto 0;text-align:center;color:#62574e;font-size:clamp(15px,1.5vw,18px);line-height:1.7}
 @media(max-width:650px){.review-video-only{padding:4px 0 32px}.review-demo-video{border-radius:10px}.review-video-copy{margin-top:15px;padding:0 8px;font-size:14px;line-height:1.65}}
+
+
+/* Automation 04: exact supplied invoice overview artwork at the start */
+.invoice-matcher-hero{display:block;width:100%;height:auto;max-height:555px;object-fit:contain;object-position:center;margin:0 auto clamp(24px,4vw,42px);border:1px solid rgba(53,38,31,.1);border-radius:14px;background:#eef5fa}
+.invoice-matcher-explainer .business-explainer-head{margin-top:0}
+@media(max-width:650px){.invoice-matcher-hero{border-radius:10px;margin-bottom:24px}}
