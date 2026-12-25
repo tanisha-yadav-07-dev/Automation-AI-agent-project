@@ -86,9 +86,10 @@ export async function POST(request: Request) {
 
   // Fail closed: Groq is never called unless Cloudflare validates a fresh,
   // single-use token for this exact hostname and action.
-  if (!(await verifyTurnstile(token, request))) {
-    return fail("Security verification failed. Refresh the page and try again.", 403);
-  }
+  const turnstile = await verifyTurnstile(token, request);
+  if (turnstile === "configuration") return fail("Cloudflare protection is not configured for this hostname. Check TURNSTILE_SECRET_KEY and TURNSTILE_EXPECTED_HOSTNAME in Vercel, then redeploy.", 503);
+  if (turnstile === "unavailable") return fail("Cloudflare security verification is temporarily unavailable. Please retry.", 503);
+  if (turnstile !== "valid") return fail("Cloudflare rejected the security token. Refresh the page and retry.", 403);
 
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) return fail("AI service is not configured.", 503);
@@ -107,7 +108,12 @@ export async function POST(request: Request) {
         ]
       })
     });
-    if (!upstream.ok) {\n      if (upstream.status === 401 || upstream.status === 403) return fail("Groq rejected the API key. Check GROQ_API_KEY in Vercel and redeploy.", 503);\n      if (upstream.status === 404) return fail("The configured Groq model is unavailable. Automation 01 now uses openai/gpt-oss-120b; check the deployment is up to date.", 503);\n      if (upstream.status === 429) return fail("Groq rate limit or account quota reached. Wait and retry, or check your Groq account limits.", 503);\n      return fail("Groq could not process this request right now. Please retry.", upstream.status >= 500 ? 503 : 502);\n    }
+    if (!upstream.ok) {
+      if (upstream.status === 401 || upstream.status === 403) return fail("Groq rejected the API key. Check GROQ_API_KEY in Vercel and redeploy.", 503);
+      if (upstream.status === 404) return fail("The configured Groq model is unavailable. Automation 01 now uses openai/gpt-oss-120b; check the deployment is up to date.", 503);
+      if (upstream.status === 429) return fail("Groq rate limit or account quota reached. Wait and retry, or check your Groq account limits.", 503);
+      return fail("Groq could not process this request right now. Please retry.", upstream.status >= 500 ? 503 : 502);
+    }
     const payload = await upstream.json() as { choices?: { message?: { content?: string } }[] };
     const raw = payload.choices?.[0]?.message?.content;
     if (typeof raw !== "string" || raw.length > 5_000) return fail("AI returned an invalid response.", 502);
