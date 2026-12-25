@@ -27,7 +27,7 @@ export async function POST(request:Request) {
   const email=typeof body.email==="string" ? body.email.trim().toLowerCase() : "";
   const message=typeof body.message==="string" ? body.message.trim() : "";
   const token=body.turnstileToken;
-  if(!safeText(name,80) || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email) || email.length>254 ||
+  if(!safeText(name,80) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254 ||
      !safeText(message,3000) || message.length<5 || !safeText(token,2048)) return json({error:"Enter a valid email and a message of at least five characters."},400);
   if(!await verifyTurnstile(token,request,"workmate_proposal")) return json({error:"Security verification failed. Refresh and try again."},403);
 
@@ -70,7 +70,7 @@ export async function POST(request:Request) {
         "Hi "+name+",\n\nWe have received your request. Your Workmate proposal conversation is open in the browser where you submitted it. You can continue there to clarify the workflow and review a written quote before deciding.\n\nNo booking has been made and no payment has been taken.\n\nWorkmate");
       customerEmailSent=true;
     } catch { /* Email failure does not lose the saved proposal. */ }
-    if(owner && /^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(owner)) {
+    if(owner && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner)) {
       try { await sendWorkmateEmail(owner,"New Workmate automation enquiry", "Customer: "+name+" ("+email+")\n\nRequest:\n"+message+"\n\nProposed workflow: "+title+"\nScope:\n"+scope); } catch { /* Owner email is best-effort; proposal remains stored. */ }
     }
     return json({success:true,proposal:{title,problem,scope,deliverables,reply:proposal.reply,quote:quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:null},emailSent:customerEmailSent},200,{"Set-Cookie":sessionCookie(tokenValue)});
