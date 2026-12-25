@@ -1,3 +1,4 @@
+import { readJsonLimited } from "@/lib/read-json";
 import { db, hashSession, json, readSessionToken, sameOrigin, sendWorkmateEmail } from "@/lib/workmate-server";
 
 export const runtime = "nodejs";
@@ -8,6 +9,8 @@ export async function POST(request:Request) {
   if(!sameOrigin(request)) return json({error:"Request origin rejected."},403);
   const token=readSessionToken(request);
   if(!token) return json({error:"Your proposal session has expired. Please start again."},401);
+  const parsed=await readJsonLimited(request,512);
+  if(!parsed.ok || !parsed.value || typeof parsed.value!=="object" || Array.isArray(parsed.value) || (parsed.value as Record<string,unknown>).agreementText!=="I agree") return json({error:"Type I agree to confirm the agreement."},400);
 
   let agreement:Record<string,unknown>;
   try {
