@@ -85,6 +85,7 @@ export async function db(path: string, init: RequestInit = {}) {
       const parsed = JSON.parse(body) as { message?: string; hint?: string; details?: string };
       detail = [parsed.message, parsed.hint, parsed.details].filter(Boolean).join(" ");
     } catch { /* Keep database diagnostics private. */ }
+    if (detail.includes("Email intake limit")) throw new Error("EMAIL_LIMITED");
     if (detail.includes("Please wait")) throw new Error("RATE_LIMITED");
     if (detail.includes("Conversation limit")) throw new Error("CONVERSATION_LIMIT");
     if (detail.includes("Proposal session unavailable")) throw new Error("SESSION_UNAVAILABLE");
