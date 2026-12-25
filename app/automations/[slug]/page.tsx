@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Script from "next/script";
 import { useParams } from "next/navigation";
 import WorkflowExplainer from "@/components/WorkflowExplainer";
 
@@ -43,6 +44,8 @@ export default function AutomationTestPage() {
   const [aiLead, setAiLead] = useState<LeadAIResult | null>(null);
   const [aiLeadState, setAiLeadState] = useState<"idle"|"loading"|"ready"|"error">("idle");
   const [aiLeadError, setAiLeadError] = useState("");
+  const turnstileWidgetId = useRef<string | null>(null);
+  const pendingLeadRun = useRef(false);
 
   const parsed01 = useMemo(() => {
     const name = message.match(/(?:I'm|I am|this is|name is)\s+([A-Z][a-z]+)/i)?.[1] || message.match(/^\s*Hi[, ]+([A-Z][a-z]+)/i)?.[1] || "Customer";
@@ -134,18 +137,47 @@ export default function AutomationTestPage() {
   }, [stage, tabs.length]);
 
   function changed() { setStage(-1); setActiveTab(0); setApproved(false); if(number==="01"){setAiLead(null);setAiLeadState("idle");setAiLeadError("");} }
-  async function runWorkflow() {
-    setApproved(false); setActiveTab(0); setStage(0);
-    if(number!=="01") return;
-    setAiLead(null); setAiLeadError(""); setAiLeadState("loading");
+  async function submitLead(token: string) {
+    pendingLeadRun.current = false;
     try {
-      const response=await fetch("/api/automation/lead",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
-      const data=await response.json();
-      if(!response.ok) throw new Error("AI request failed");
-      setAiLead(data); setAiLeadState("ready");
+      const response = await fetch("/api/automation/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message, turnstileToken: token })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error("Protected AI request rejected");
+      setAiLead(data);
+      setAiLeadState("ready");
     } catch {
       setAiLeadState("error");
-      setAiLeadError("AI parsing is unavailable. Configure GROQ_API_KEY in the server environment and retry.");
+      setAiLeadError("AI request or security verification failed. Please try again.");
+    } finally {
+      if (turnstileWidgetId.current && window.turnstile) window.turnstile.reset(turnstileWidgetId.current);
+    }
+  }
+
+  function runWorkflow() {
+    setApproved(false);
+    setActiveTab(0);
+    setStage(0);
+    if (number !== "01") return;
+    setAiLead(null);
+    setAiLeadError("");
+    setAiLeadState("loading");
+    pendingLeadRun.current = true;
+    if (!turnstileWidgetId.current || !window.turnstile) {
+      pendingLeadRun.current = false;
+      setAiLeadState("error");
+      setAiLeadError("Security verification is still loading. Please wait a moment and retry.");
+      return;
+    }
+    try {
+      window.turnstile.execute(turnstileWidgetId.current);
+    } catch {
+      pendingLeadRun.current = false;
+      setAiLeadState("error");
+      setAiLeadError("Security verification could not start. Please refresh and retry.");
     }
   }
   function approve() { setApproved(true); }
@@ -164,6 +196,43 @@ export default function AutomationTestPage() {
     <WorkflowExplainer number={number} />
 
     {number === "01" ? <section className="lead-simple" aria-label="Try the lead responder">
+      <Script
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+        strategy="afterInteractive"
+        onReady={() => {
+          if (!window.turnstile || turnstileWidgetId.current) return;
+          const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+          if (!siteKey) {
+            setAiLeadState("error");
+            setAiLeadError("Turnstile Site Key is not configured for this deployment.");
+            return;
+          }
+          turnstileWidgetId.current = window.turnstile.render("#groq-turnstile", {
+            sitekey: siteKey,
+            size: "invisible",
+            action: "groq_lead",
+            callback: (token: string) => {
+              if (pendingLeadRun.current) void submitLead(token);
+            },
+            "error-callback": () => {
+              pendingLeadRun.current = false;
+              setAiLeadState("error");
+              setAiLeadError("Security verification failed. Please retry.");
+            },
+            "expired-callback": () => {
+              pendingLeadRun.current = false;
+              setAiLeadState("error");
+              setAiLeadError("Security verification expired. Please retry.");
+            }
+          });
+        }}
+        onError={() => {
+          pendingLeadRun.current = false;
+          setAiLeadState("error");
+          setAiLeadError("Cloudflare security verification could not load. Please retry later.");
+        }}
+      />
+      <div id="groq-turnstile" aria-hidden="true" />
       <div className="lead-simple-heading"><span className="eyebrow">TRY IT WITH A CUSTOMER MESSAGE</span><h2>What did your customer say?</h2><p>Paste a real-style enquiry. Workmate will organise the details and prepare a reply for you.</p></div>
       <label className="lead-message-box"><span> CUSTOMER MESSAGE </span><textarea value={message} maxLength={3000} rows={7} placeholder="Example: Hi, our kitchen sink is leaking. Can someone come tomorrow? My address is..." onChange={e=>{setMessage(e.target.value);changed()}} /></label>
       <div className="lead-run-row"><span>Use fictional customer details for this demo.</span><button className="primary-button" type="button" onClick={runWorkflow} disabled={aiLeadState==="loading"}>{aiLeadState==="loading"?"Reading message…":"Automate this message"} <Arrow/></button></div>
