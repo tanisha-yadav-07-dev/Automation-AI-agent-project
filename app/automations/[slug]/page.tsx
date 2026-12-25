@@ -169,13 +169,22 @@ export default function AutomationTestPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: currentMessage.current, turnstileToken: token })
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error("Protected AI request rejected");
-      setAiLead(data);
+      const data: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const message = data && typeof data === "object" && "error" in data &&
+          typeof (data as {error?:unknown}).error === "string"
+          ? (data as {error:string}).error
+          : "The AI service returned an unexpected response. Please retry.";
+        throw new Error(message);
+      }
+      if (!data || typeof data !== "object" || !("name" in data) || !("reply" in data) || !("bookingIntent" in data)) {
+        throw new Error("The AI service returned incomplete lead details. Please retry.");
+      }
+      setAiLead(data as LeadAIResult);
       setAiLeadState("ready");
-    } catch {
+    } catch (error) {
       setAiLeadState("error");
-      setAiLeadError("AI request or security verification failed. Please try again.");
+      setAiLeadError(error instanceof Error ? error.message : "The AI request failed. Please retry.");
     } finally {
       if (turnstileWidgetId.current && window.turnstile) window.turnstile.reset(turnstileWidgetId.current);
     }
