@@ -43,11 +43,16 @@ export async function POST(request:Request) {
     const deliverables=Array.isArray(analysis.deliverables)?analysis.deliverables.filter((v):v is string=>safeText(v,140)).slice(0,6):[];
     if(!scope || deliverables.length<2 || !safeText(analysis.reply,700)) return json({error:"The assistant could not prepare a reliable proposal. Please try again."},502);
     const ready=analysis.readyToQuote===true;
-    const quote=ready?getQuote(complexity):null;
+    let quote:ReturnType<typeof getQuote>|null=null;
+    let assistantReply=analysis.reply.trim();
+    if(ready) {
+      try { quote=getQuote(complexity); }
+      catch { assistantReply += " I have mapped the work, but the provider must confirm the project pricing before I can show a fixed quote. No booking has been made."; }
+    }
     const terms=quote?buildTerms(title,scope,quote.priceCents/100,quote.timelineDays):"";
     const proposal={
       title,problem,scope,deliverables,complexity,
-      reply:analysis.reply.trim(),
+      reply:assistantReply,
       clarifyingQuestion:safeText(analysis.clarifyingQuestion,300)?analysis.clarifyingQuestion.trim():"",
       ...(quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:{})
     };
