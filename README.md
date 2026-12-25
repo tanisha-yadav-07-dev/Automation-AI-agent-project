@@ -23,7 +23,8 @@ The six dashboard workflow examples still use fixed sample records and do not co
 - POST /api/automation/lead: Turnstile-protected Groq extraction for the Automation 01 demonstration.
 - POST /api/proposals/start: Turnstile-protected enquiry intake, proposal analysis and initial email acknowledgement.
 - POST /api/proposals/chat: cookie-bound follow-up chat with bounded conversation history.
-- POST /api/proposals/accept: atomic agreement acceptance plus retryable confirmation-email outbox.\n- GET /api/proposals/state: restore the active proposal from its HttpOnly session cookie after a reload.
+- POST /api/proposals/accept: atomic agreement acceptance plus retryable confirmation-email outbox.
+- GET /api/proposals/state: restore the active proposal from its HttpOnly session cookie after a reload.
 - The dashboard workflow testers use local sample data and deterministic rules; they do not call an LLM or external business system.
 
 ## Transactional email
