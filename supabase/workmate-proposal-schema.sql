@@ -53,12 +53,14 @@ create table if not exists public.workmate_email_outbox (
   agreement_id uuid not null references public.workmate_agreements(id) on delete cascade,
   recipient text not null,
   email_type text not null check (email_type in ('customer_confirmation','owner_notification')),
-  status text not null default 'pending' check (status in ('pending','sent')),
+  status text not null default 'pending' check (status in ('pending','sending','sent')),
+  claimed_at timestamptz,
   attempts integer not null default 0 check (attempts between 0 and 20),
   sent_at timestamptz,
   created_at timestamptz not null default now(),
   unique (agreement_id, recipient, email_type)
 );
+alter table public.workmate_email_outbox add column if not exists claimed_at timestamptz;
 
 alter table public.workmate_proposals enable row level security;
 alter table public.workmate_messages enable row level security;
