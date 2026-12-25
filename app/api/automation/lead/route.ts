@@ -4,7 +4,9 @@ import { readJsonLimited } from "@/lib/read-json";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// llama-3.3-70b-versatile was shut down for Groq developer-tier usage on 2026-08-16.\n// Pin a currently supported production model so a stale GROQ_MODEL env var cannot break this demo.\nconst MODEL = "openai/gpt-oss-120b";
+// llama-3.3-70b-versatile was shut down for Groq developer-tier usage on 2026-08-16.
+// Pin a currently supported production model so a stale GROQ_MODEL env var cannot break this demo.
+const MODEL = "openai/gpt-oss-120b";
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 4;
 const MAX_BUCKETS = 2_000;
