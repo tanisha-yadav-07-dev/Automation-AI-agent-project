@@ -47,7 +47,8 @@ export default function AutomationTestPage() {
   const params = useParams<{ slug: string }>();
   const number = String(params.slug || "").replace(/^0+/, "").padStart(2, "0");
   const demo = demos[number];
-  const [showLeadWelcome, setShowLeadWelcome] = useState(number === "01");
+  const [showLeadWelcome, setShowLeadWelcome] = useState(false);
+  const pageEndRef = useRef<HTMLElement | null>(null);
   const [message, setMessage] = useState(number === "02" ? "Hey, booked in David Miller for full house deep clean next Tue. His number is 555-019-2834, 4 bed 2 bath, address 88 Pine Rd. Needs carpet steam too. Forgot to ask if he has pets." : "Hi, I'm Sarah (07700 900412). Our kitchen sink pipe burst tonight at 14 Oak Lane. Can someone come tomorrow morning? How much is a callout?");
   const [rating, setRating] = useState("2");
   const [comment, setComment] = useState("Technician arrived 40 mins late and left mud on the hallway rug.");
@@ -155,6 +156,21 @@ export default function AutomationTestPage() {
   }, [number, parsed01, parsed02, aiLead, rating, comment, quantity, unitPrice, invoiceId, jobEmail, unbilledStatus, unbilledAmount, repeatDays, loggedHours, quotedHours]);
 
   useEffect(() => {
+    if (number !== "01" && number !== "05") return;
+    const target = pageEndRef.current;
+    if (!target) return;
+    let opened = false;
+    const observer = new IntersectionObserver(entries => {
+      if (opened || !entries.some(entry => entry.isIntersecting)) return;
+      opened = true;
+      setShowLeadWelcome(true);
+      observer.disconnect();
+    }, { root: null, threshold: 0.15 });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [number]);
+
+  useEffect(() => {
     if (stage < 0 || stage >= tabs.length) return;
     const timer = window.setTimeout(() => setStage(current => current + 1), 520);
     return () => window.clearTimeout(timer);
@@ -219,7 +235,7 @@ export default function AutomationTestPage() {
 
   return <main className="page-shell detail-page workspace-page">
     <header className="site-header"><a className="brand" href="/">workmate<span>.</span></a><a className="header-link" href="/">← All automations</a></header>
-    {number === "01" && showLeadWelcome ? <div className="lead-welcome-backdrop" role="presentation">
+    {(number === "01" || number === "05") && showLeadWelcome ? <div className="lead-welcome-backdrop" role="presentation">
       <section className="lead-welcome-modal" role="dialog" aria-modal="true" aria-labelledby="lead-welcome-title" aria-describedby="lead-welcome-copy">
         <span className="eyebrow">A QUICK WAY TO GET STARTED</span>
         <h2 id="lead-welcome-title">Want to see how this works?</h2>
@@ -338,6 +354,6 @@ export default function AutomationTestPage() {
     </section>
     </> : null}
 
-    <footer className="footer"><span>WORKMATE</span><span><a href="/">Back to home</a> · Sample mode</span></footer>
+    <footer ref={pageEndRef} className="footer"><span>WORKMATE</span><span><a href="/">Back to home</a> · Sample mode</span></footer>
   </main>;
 }
