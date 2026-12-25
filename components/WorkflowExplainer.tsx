@@ -44,14 +44,14 @@ const reviewVideoUrl="https://raw.githubusercontent.com/tanisha-yadav-07-dev/Aut
 export default function WorkflowExplainer({number}:{number:string}){
  const flow=flows[number];const [active,setActive]=useState(0);const track=useRef<HTMLElement>(null);const pin=useRef<HTMLDivElement>(null);
  const pinned=()=>!!pin.current&&getComputedStyle(pin.current).position==="sticky";
- useEffect(()=>{setActive(0);if(number!=="02")return;let frame=0;
+ useEffect(()=>{setActive(0);if(number!=="02"&&number!=="06")return;const total=number==="06"?5:4;let frame=0;
   const update=()=>{frame=0;const el=track.current;if(!el||!pin.current||!pinned())return;const distance=el.offsetHeight-pin.current.offsetHeight;if(distance<=0)return;
    const progress=Math.min(1,Math.max(0,-el.getBoundingClientRect().top/distance));const step=Math.min(3,Math.floor(progress*4));
    el.style.setProperty("--segment",String(Math.min(1,progress*4-step)));setActive(step)};
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(update)};update();window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",schedule);
   return()=>{cancelAnimationFrame(frame);window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule)};
  },[number]);
- const select=(index:number)=>{const el=track.current;if(!el||!pin.current||!pinned()){setActive(index);return}const distance=el.offsetHeight-pin.current.offsetHeight;const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top+distance*(index+.5)/4,behavior:reduced?"instant":"smooth"})};
+ const select=(index:number)=>{const el=track.current;if(!el||!pin.current||!pinned()){setActive(index);return}const total=number==="06"?5:4;const distance=el.offsetHeight-pin.current.offsetHeight;const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top+distance*(index+.5)/total,behavior:reduced?"instant":"smooth"})};
  if(!flow)return null;
  if(number==="01")return <section className="business-explainer lead-video-only" aria-label="Lead responder demonstration"><video className="workflow-demo-video lead-demo-video" src={videoUrl} autoPlay muted loop playsInline preload="auto" aria-label="Workmate lead responder demonstration"/></section>;
  if(number==="03")return <section className="review-video-only" aria-label="Customer feedback automation video">
@@ -72,6 +72,25 @@ export default function WorkflowExplainer({number}:{number:string}){
    </div>
    <div className="wf-canvas"><div className="wf-diagram">{rows.flatMap((group,step)=>group.map((nodes,r)=><div key={step+"-"+r} className={"wf-row "+(step<=active?"shown":"")} aria-hidden={step>active}><div>{(step>0||r>0)&&<span className="wf-link"/>}<div className={"wf-nodes "+(nodes.length>1?"branch":"")}>{nodes.map(node=><span key={node} className={"wf-node "+(node==="Owner approval"?"gate":step===active?"now":"")}>{node}</span>)}</div></div></div>))}</div></div>
   </div></section>;
+ }
+ if(number==="06"){
+  const steps=[
+   {title:"Bring the records together",body:"Completed jobs, invoices, supplier purchases and crew timesheets are lined up so you can see the same job across the business."},
+   {title:"Catch completed work not invoiced",body:"A completed job with no matching invoice is flagged. This helps recover chargeable work that can get missed when the team is busy."},
+   {title:"Spot reorder gaps before they disrupt jobs",body:"Usual purchase cycles are compared with the last order date, highlighting stock that may need checking before a crew arrives."},
+   {title:"See where labour is eating the margin",body:"Quoted hours are compared with actual timesheets. Overruns become visible while you can still review the estimate, scope and job cost."},
+   {title:"Review the money and decide the next action",body:"You receive an evidence-backed exception list: what happened, the source record, estimated value at risk and a suggested follow-up. Nothing is invoiced or ordered automatically."}
+  ];
+  const rows=[["Jobs, invoices, purchases, timesheets"],["Completed jobs","Invoice register"],["Purchase history","Reorder interval"],["Quoted labour","Actual timesheets"],["Exceptions","Value at risk","Owner approval"]];
+  return <section ref={track} className="wf-track wf-track-06" aria-label="How the revenue leak and margin audit works"><div ref={pin} className="wf-pin">
+   <div className="wf-left"><h2>Find the money slipping through the gaps.</h2><p className="wf-intro">Five checks turn scattered operating records into a practical owner review.</p>
+    <ol className="wf-steps">{steps.map((step,i)=><li key={step.title} className={i===active?"active":i<active?"passed":""}><button type="button" aria-current={i===active?"step":undefined} onClick={()=>select(i)}>{step.title}</button><div className="wf-body"><div><p>{step.body}</p></div></div></li>)}</ol>
+   </div>
+   <div className="wf-canvas wf-canvas-06"><div className="wf-diagram">{rows.map((nodes,i)=><div key={i} className={"wf-row "+(i<=active?"shown":"")} aria-hidden={i>active}><div>{i>0?<span className="wf-link"/>:null}<div className={"wf-nodes "+(nodes.length>1?"branch":"")}>{nodes.map(node=><span key={node} className={"wf-node "+(i===active?"now":"")+(node==="Owner approval"?" gate":"")}>{node}</span>)}</div></div></div>)}</div></div>
+  </div>
+  <div className="wf-owner-value"><span className="eyebrow">WHY A LOCAL BUSINESS OWNER USES THIS</span><p>Recover revenue from completed jobs that were never invoiced. Catch supplier reorder gaps before they delay a booked job. See when extra crew hours are quietly eroding gross margin. Replace end-of-month spreadsheet chasing with an evidence-backed action list you can approve.</p></div>
+  <div className="integration-boundary"><div><span className="eyebrow">WHAT THIS DEMO SHOWS</span><p>{flow.live}</p></div><div><span className="eyebrow">WHAT A LIVE CONNECTION NEEDS</span><p>{flow.needs}</p></div></div><p className="explainer-final">{flow.final}</p>
+ </section>;
  }
  return <section className={"business-explainer "+(number==="04"?"invoice-matcher-explainer":"")} aria-label={"How "+flow.headline}>
   {number==="04" ? <img className="invoice-matcher-hero" src="/invoice-matcher-original.jpg" alt="Original illustrated invoice dashboard showing a woman reviewing supplier invoices and payment status." width="1344" height="756" loading="eager" decoding="async"/> : null}
