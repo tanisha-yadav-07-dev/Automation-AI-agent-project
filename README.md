@@ -41,14 +41,14 @@ Node.js 20.9+: npm install, then npm run dev. Open http://localhost:3000.
 - Siteverify must return success, the exact expected hostname and action `groq_lead`; invalid, missing, expired/replayed tokens and verification timeouts fail closed.
 - Configure `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (public widget key), `TURNSTILE_SECRET_KEY` (server-only secret), and `TURNSTILE_EXPECTED_HOSTNAME` (hostname only, e.g. `your-project.vercel.app`) in Vercel. Never prefix the secret with `NEXT_PUBLIC_`. Redeploy after setting them.
 - The endpoint applies a best-effort per-instance limit of 4 requests per minute per hosting-edge IP, bounded request bodies, 3,000-character input, a 5-second Siteverify timeout, a 15-second Groq timeout, a reduced output-token budget, strict output validation and generic errors.
-- The in-memory limiter is not shared across Vercel instances and can reset on cold starts. Turnstile is not a substitute for distributed rate limiting or edge WAF rules. For stronger production abuse resistance, add a durable shared limiter and configure Cloudflare rate-limiting/WAF rules for `POST /api/automation/lead`; test production and preview hostnames separately.
+- The in-memory IP limiters are not shared across Vercel instances and can reset on cold starts. Proposal intake also enforces a database-backed limit of three enquiries per email address per 24 hours, while each proposal session is capped at 40 user messages and serializes AI turns with a database lease. Turnstile is not a substitute for distributed IP rate limiting or edge WAF rules. Configure Cloudflare rate-limiting/WAF rules for `POST /api/automation/lead` and `POST /api/proposals/start` before scaling; test production and preview hostnames separately.
 - Do not enter real customer personal or confidential data into this public demo. No raw request body, Turnstile token, IP or provider response is intentionally logged by this route.
  
 ## Security controls
 - Fixed workflow allowlist; no arbitrary tool, URL, shell or database execution.
 - Strict request validation and request-body size caps.
 - The Groq API key is never sent to the browser and must be configured as `GROQ_API_KEY` in the deployment environment; optional `GROQ_MODEL` selects the model.
-- The lead message is sent to Groq for processing when the first tester is run. Do not enter real customer personal or confidential data in this public demo.
+- Automation 01 sends its demo message to Groq. The proposal flow also sends the customer's enquiry and follow-up messages to Groq and stores the customer's name, email, proposal and agreement in private Supabase tables when configured. Never request or submit passwords, payment-card data or confidential third-party records; publish a clear privacy notice and retention policy before accepting public customer traffic.
 - Cache-Control: no-store on dynamic responses; bounded request sizes and a 15-second upstream timeout on the Groq route.
 - Same-origin request check and best-effort per-instance throttling on the Groq route. The in-memory limiter is not durable or distributed and must not be treated as production abuse protection.
 - Dashboard sample workflows do not trigger external business side effects. Proposal acceptance records a scope and fee but does not charge a card, access production systems or start a workflow.
