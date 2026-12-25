@@ -1,0 +1,159 @@
+-- Workmate proposal, conversation, agreement and transactional outbox.
+-- Apply once to Supabase project "sup" (cdvavytxesjhoofbagwa).
+create table if not exists public.workmate_proposals (
+  id uuid primary key default gen_random_uuid(),
+  session_hash text not null unique check (length(session_hash) = 64),
+  customer_name text not null check (char_length(customer_name) between 1 and 80),
+  customer_email text not null check (char_length(customer_email) between 3 and 254),
+  initial_message text not null check (char_length(initial_message) between 5 and 3000),
+  proposal jsonb not null default '{}'::jsonb,
+  status text not null default 'chatting' check (status in ('chatting','quoted','accepted','expired')),
+  message_count integer not null default 1 check (message_count between 1 and 40),
+  last_user_message_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '24 hours')
+);
+create index if not exists workmate_proposals_expiry_idx on public.workmate_proposals (expires_at);
+
+create table if not exists public.workmate_messages (
+  id uuid primary key default gen_random_uuid(),
+  proposal_id uuid not null references public.workmate_proposals(id) on delete cascade,
+  role text not null check (role in ('user','assistant')),
+  request_id uuid,
+  content text not null check (char_length(content) between 1 and 4000),
+  created_at timestamptz not null default now()
+);
+create unique index if not exists workmate_messages_request_idx
+  on public.workmate_messages (proposal_id, request_id) where request_id is not null;
+create index if not exists workmate_messages_proposal_created_idx
+  on public.workmate_messages (proposal_id, created_at);
+
+create table if not exists public.workmate_agreements (
+  id uuid primary key default gen_random_uuid(),
+  proposal_id uuid not null unique references public.workmate_proposals(id) on delete restrict,
+  customer_name text not null,
+  customer_email text not null,
+  automation_title text not null,
+  scope text not null,
+  deliverables jsonb not null,
+  price_cents integer not null check (price_cents > 0),
+  currency text not null check (currency = 'USD'),
+  timeline_days integer not null check (timeline_days between 10 and 14),
+  terms text not null,
+  status text not null default 'accepted' check (status in ('accepted','cancelled')),
+  accepted_at timestamptz not null default now(),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.workmate_email_outbox (
+  id uuid primary key default gen_random_uuid(),
+  agreement_id uuid not null references public.workmate_agreements(id) on delete cascade,
+  recipient text not null,
+  email_type text not null check (email_type in ('customer_confirmation','owner_notification')),
+  status text not null default 'pending' check (status in ('pending','sent')),
+  attempts integer not null default 0 check (attempts between 0 and 20),
+  sent_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (agreement_id, recipient, email_type)
+);
+
+alter table public.workmate_proposals enable row level security;
+alter table public.workmate_messages enable row level security;
+alter table public.workmate_agreements enable row level security;
+alter table public.workmate_email_outbox enable row level security;
+
+revoke all on table public.workmate_proposals, public.workmate_messages,
+  public.workmate_agreements, public.workmate_email_outbox from anon, authenticated;
+grant select, insert, update on table public.workmate_proposals to service_role;
+grant select, insert on table public.workmate_messages to service_role;
+grant select, insert on table public.workmate_agreements to service_role;
+grant select, insert, update on table public.workmate_email_outbox to service_role;
+
+create or replace function public.append_workmate_user_message(
+  p_session_hash text, p_request_id uuid, p_content text
+) returns jsonb
+language plpgsql security invoker set search_path = ''
+as $$
+declare
+  v_proposal public.workmate_proposals%rowtype;
+  v_existing public.workmate_messages%rowtype;
+  v_message public.workmate_messages%rowtype;
+begin
+  select * into v_proposal from public.workmate_proposals
+  where session_hash = p_session_hash for update;
+  if not found or v_proposal.expires_at <= now()
+    or v_proposal.status not in ('chatting','quoted') then
+    raise exception 'Proposal session unavailable';
+  end if;
+
+  select * into v_existing from public.workmate_messages
+  where proposal_id = v_proposal.id and request_id = p_request_id;
+  if found then
+    return jsonb_build_object('proposalId',v_proposal.id,'messageId',v_existing.id,'duplicate',true);
+  end if;
+
+  if v_proposal.message_count >= 40 then raise exception 'Conversation limit reached'; end if;
+  if v_proposal.last_user_message_at > now() - interval '2 seconds' then
+    raise exception 'Please wait before sending another message';
+  end if;
+
+  insert into public.workmate_messages (proposal_id,role,request_id,content)
+  values (v_proposal.id,'user',p_request_id,p_content) returning * into v_message;
+
+  update public.workmate_proposals
+  set message_count = message_count + 1, last_user_message_at = now(), updated_at = now()
+  where id = v_proposal.id;
+
+  return jsonb_build_object('proposalId',v_proposal.id,'messageId',v_message.id,'duplicate',false);
+end;
+$$;
+
+create or replace function public.accept_workmate_proposal(
+  p_session_hash text, p_owner_email text
+) returns jsonb
+language plpgsql security invoker set search_path = ''
+as $$
+declare
+  v_proposal public.workmate_proposals%rowtype;
+  v_agreement public.workmate_agreements%rowtype;
+begin
+  select * into v_proposal from public.workmate_proposals
+  where session_hash = p_session_hash for update;
+  if not found or v_proposal.expires_at <= now() then raise exception 'Proposal session unavailable'; end if;
+
+  if v_proposal.status = 'accepted' then
+    select * into v_agreement from public.workmate_agreements where proposal_id = v_proposal.id;
+    return to_jsonb(v_agreement);
+  end if;
+  if v_proposal.status <> 'quoted' then raise exception 'Proposal is not ready for acceptance'; end if;
+
+  insert into public.workmate_agreements (
+    proposal_id,customer_name,customer_email,automation_title,scope,
+    deliverables,price_cents,currency,timeline_days,terms
+  ) values (
+    v_proposal.id,v_proposal.customer_name,v_proposal.customer_email,
+    v_proposal.proposal->>'title',v_proposal.proposal->>'scope',
+    coalesce(v_proposal.proposal->'deliverables','[]'::jsonb),
+    (v_proposal.proposal->>'priceCents')::integer,'USD',
+    (v_proposal.proposal->>'timelineDays')::integer,
+    v_proposal.proposal->>'terms'
+  ) returning * into v_agreement;
+
+  update public.workmate_proposals set status='accepted',updated_at=now() where id=v_proposal.id;
+  insert into public.workmate_email_outbox(agreement_id,recipient,email_type)
+  values (v_agreement.id,v_agreement.customer_email,'customer_confirmation')
+  on conflict (agreement_id,recipient,email_type) do nothing;
+  if p_owner_email is not null and length(trim(p_owner_email)) between 3 and 254 then
+    insert into public.workmate_email_outbox(agreement_id,recipient,email_type)
+    values (v_agreement.id,lower(trim(p_owner_email)),'owner_notification')
+    on conflict (agreement_id,recipient,email_type) do nothing;
+  end if;
+  return to_jsonb(v_agreement);
+end;
+$$;
+
+revoke all on function public.append_workmate_user_message(text,uuid,text) from public,anon,authenticated;
+revoke all on function public.accept_workmate_proposal(text,text) from public,anon,authenticated;
+grant execute on function public.append_workmate_user_message(text,uuid,text) to service_role;
+grant execute on function public.accept_workmate_proposal(text,text) to service_role;
