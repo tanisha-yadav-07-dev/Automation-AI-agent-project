@@ -206,7 +206,7 @@ $$;
 create or replace function public.claim_workmate_email_outbox(p_agreement_id uuid)
 returns table(id uuid,recipient text,email_type text,attempts integer)
 language plpgsql security invoker set search_path = ''
-as $
+as $$
 begin
   return query
   with candidates as (
@@ -223,7 +223,7 @@ begin
   where o.id=c.id
   returning o.id,o.recipient,o.email_type,o.attempts;
 end;
-$;
+$$;
 
 revoke all on function public.create_workmate_proposal(text,text,text,text,jsonb,text) from public,anon,authenticated;
 revoke all on function public.save_workmate_assistant_message(text,text,jsonb,text) from public,anon,authenticated;
