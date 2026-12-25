@@ -33,7 +33,7 @@ export async function POST(request:Request) {
      !safeText(message,3000) || message.length<5) return json({error:"Enter a valid email and a message of at least five characters."},400);
   if(phase==="intake") {
     if(!safeText(token,2048) || !await verifyTurnstile(token,request,"workmate_proposal")) return json({error:"Security verification failed. Refresh and try again."},403);
-    const owner=process.env.OWNER_EMAIL?.trim()||"";
+    const owner=process.env.OWNER_EMAIL?.trim()||"automate.with.tanisha@gmail.com";
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner)) return json({error:"The enquiry inbox is not configured. Please try again later."},503);
     try {
       await sendWorkmateEmail(owner,"New Workmate enquiry from "+name,"Name: "+name+"\nCustomer Gmail: "+email+"\n\nOriginal message:\n"+message);
