@@ -32,30 +32,6 @@ function Arrow() {
 }
 
 export default function Home() {
-  const [contact, setContact] = useState({ name: "", email: "", message: "" });
-  const [contactStatus, setContactStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
-  const [contactError, setContactError] = useState("");
-
-  async function sendContact(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setContactStatus("sending");
-    setContactError("");
-    try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...contact, website: (event.currentTarget.elements.namedItem("website") as HTMLInputElement)?.value || "" }),
-      });
-      const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.error || "Message could not be sent. Please try again later.");
-      setContactStatus("sent");
-      setContact({ name: "", email: "", message: "" });
-    } catch (error) {
-      setContactStatus("error");
-      setContactError(error instanceof Error ? error.message : "Message could not be sent. Please try again later.");
-    }
-  }
-
   return (
     <main className="page-shell landing-page">
       <header className="site-header">
@@ -200,7 +176,7 @@ export default function Home() {
 
       <section className="closing-strip" id="contact">
         <div><span className="eyebrow">YOUR BUSINESS, YOUR APPROVAL</span><h2>Automate the busywork.<br /><em>Keep the decisions.</em></h2></div>
-        <div className="closing-contact"><p>Want a demo automation for your business workflow? Send me a message.</p><form className="contact-form" onSubmit={sendContact}><label>Your name<input required maxLength={80} autoComplete="name" value={contact.name} onChange={e=>setContact(v=>({...v,name:e.target.value}))} /></label><label>Your Gmail address<input required type="email" maxLength={254} autoComplete="email" value={contact.email} onChange={e=>setContact(v=>({...v,email:e.target.value}))} /></label><label>Message<textarea required maxLength={3000} rows={4} value={contact.message} onChange={e=>setContact(v=>({...v,message:e.target.value}))} /></label><div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div><button className="primary-button" type="submit" disabled={contactStatus==="sending"}>{contactStatus==="sending"?"Sending…":"Send message"} <Arrow /></button>{contactStatus==="sent"?<p className="contact-feedback" role="status">Message sent. I’ll reply by email.</p>:null}{contactStatus==="error"?<p className="contact-feedback error" role="alert">{contactError}</p>:null}</form></div>
+        <div className="closing-contact"><ProposalFlow /></div>
       </section>
 
       <footer className="footer"><span>WORKMATE</span><span>Sample mode · No live integrations</span></footer>
