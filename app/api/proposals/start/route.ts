@@ -61,8 +61,8 @@ export async function POST(request:Request) {
     let assistantReply=analysis.reply.trim();
     const firstQuestion=safeText(analysis.clarifyingQuestion,300)?analysis.clarifyingQuestion.trim():"";
     if(firstQuestion && !assistantReply.toLowerCase().includes(firstQuestion.toLowerCase())) assistantReply += "\n\n"+firstQuestion;
-    if(ready) {
-      try { quote=getQuote(complexity); }
+    if(ready && requestType!=="personal") {
+      try { quote=getQuote(complexity,requestType==="demo"); }
       catch { assistantReply += " I have mapped the work, but the provider must confirm the project pricing before I can show a fixed quote. No booking has been made."; }
     }
     const terms=quote?buildTerms(title,scope,quote.priceCents/100,quote.timelineDays):"";
