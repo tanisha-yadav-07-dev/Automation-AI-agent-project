@@ -132,7 +132,7 @@ export function getQuote(complexity: "simple" | "connected" | "complex") {
   if (!raw || !/^[0-9]{2,6}$/.test(raw)) throw new Error("QUOTE_CONFIGURATION_INVALID");
   const amount = Number(raw);
   if (!Number.isSafeInteger(amount) || amount < 50 || amount > 100000) throw new Error("QUOTE_CONFIGURATION_INVALID");
-  return { priceCents: amount * 100, currency: "USD" as const, timelineDays: complexity === "simple" ? 10 : complexity === "connected" ? 12 : 14 };
+  return { priceCents: amount * 100, currency: "USD" as const, timelineDays: complexity === "simple" ? 10 : 12 };
 }
 export function buildTerms(title: string, scope: string, priceDollars: number, days: number) {
   return [
