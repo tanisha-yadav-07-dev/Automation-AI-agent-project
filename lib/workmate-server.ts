@@ -79,7 +79,18 @@ export async function db(path: string, init: RequestInit = {}) {
   } finally {
     clearTimeout(timer);
   }
-  if (!response.ok) throw new Error("DATABASE_REQUEST_FAILED:" + response.status);
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const parsed = JSON.parse(body) as { message?: string; hint?: string; details?: string };
+      detail = [parsed.message, parsed.hint, parsed.details].filter(Boolean).join(" ");
+    } catch { /* Keep database diagnostics private. */ }
+    if (detail.includes("Please wait")) throw new Error("RATE_LIMITED");
+    if (detail.includes("Conversation limit")) throw new Error("CONVERSATION_LIMIT");
+    if (detail.includes("Proposal session unavailable")) throw new Error("SESSION_UNAVAILABLE");
+    if (detail.includes("Quoted proposal is locked")) throw new Error("QUOTE_LOCKED");
+    throw new Error("DATABASE_REQUEST_FAILED:" + response.status);
+  }
   return body ? JSON.parse(body) as unknown : null;
 }
 
