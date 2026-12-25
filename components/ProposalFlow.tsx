@@ -20,6 +20,7 @@ export default function ProposalFlow() {
   const [messages,setMessages]=useState<ChatMessage[]>([]);
   const [proposal,setProposal]=useState<Proposal|null>(null);
   const [reply,setReply]=useState("");
+  const [agreementText,setAgreementText]=useState("");
   const [chatBusy,setChatBusy]=useState(false);
   const [acceptBusy,setAcceptBusy]=useState(false);
   const [accepted,setAccepted]=useState<{id:string;project:string;priceCents:number;currency:string;timelineDays:number}|null>(null);
@@ -145,14 +146,14 @@ export default function ProposalFlow() {
   }
 
   async function accept() {
-    if(!proposal?.quote || acceptBusy) return;
+    if(!proposal?.quote || acceptBusy || agreementText.trim().toLowerCase()!=="i agree") return;
     setAcceptBusy(true);setChatError("");
     try {
       const response=await fetch("/api/proposals/accept",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"});
       const data=await response.json().catch(()=>null);
       if(!response.ok) throw new Error(data?.error||"The agreement could not be confirmed.");
       setAccepted(data.agreement);setEmailSent(data.emailSent===true);
-      setMessages(current=>[...current,{role:"assistant",content:"Congratulations — your project agreement is recorded. We will email the agreed scope, price and estimated delivery timeline. The project start date and required access will be confirmed separately. No payment has been taken."}]);
+      setMessages(current=>[...current,{role:"assistant",content:"🎉 Your automation agreement is recorded. We will email the agreed scope, price and estimated delivery timeline. The project start date and required access will be confirmed separately. No payment has been taken."}]);
     } catch(err) {
       setChatError(err instanceof Error?err.message:"The agreement could not be confirmed.");
     } finally {setAcceptBusy(false);}
@@ -180,13 +181,13 @@ export default function ProposalFlow() {
 
       {open && proposal?<div className="proposal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
         <section className="proposal-dialog" role="dialog" aria-modal="true" aria-labelledby="proposal-title">
-          <header className="proposal-dialog-header"><div><span className="eyebrow">WORKMATE PROJECT ASSISTANT</span><h2 id="proposal-title">{accepted?"Congratulations — your project is booked.":"Let’s shape your automation."}</h2><p>{accepted?"Agreement recorded":proposal.quote?"Your quote is ready to review":"A few details before we price it"}</p></div><button type="button" className="proposal-close" aria-label="Close proposal" onClick={()=>setOpen(false)}>×</button></header>
+          <header className="proposal-dialog-header"><div><span className="eyebrow">WORKMATE PROJECT ASSISTANT</span><h2 id="proposal-title">{accepted?(accepted.priceCents===0?"🎉 Your demo is contracted.":"🎉 Your automation is contracted."):"Let’s shape your automation."}</h2><p>{accepted?"Agreement recorded":proposal.quote?"Your quote is ready to review":"A few details before we price it"}</p></div><button type="button" className="proposal-close" aria-label="Close proposal" onClick={()=>setOpen(false)}>×</button></header>
           <div className="proposal-dialog-body">
             <div className="proposal-summary"><span className="detail-label">RECOMMENDED AUTOMATION</span><h3>{proposal.title}</h3><p>{proposal.problem}</p><div className="proposal-scope"><strong>What it will do</strong><p>{proposal.scope}</p><ul>{proposal.deliverables.map((item,i)=><li key={i}>{item}</li>)}</ul></div></div>
             <div className="proposal-chat" aria-live="polite">{messages.map((item,i)=><div className={"proposal-message "+item.role} key={i}><span>{item.role==="assistant"?"WORKMATE":"YOU"}</span><p>{item.content}</p></div>)}{analysisBusy?<div className="proposal-message assistant"><span>WORKMATE</span><p>Reading your request and preparing the next question…</p></div>:null}{chatBusy?<div className="proposal-message assistant"><span>WORKMATE</span><p>Reviewing your reply…</p></div>:null}</div>
             {!accepted?<form className="proposal-chat-form" onSubmit={sendReply}><textarea rows={2} maxLength={1500} value={reply} onChange={e=>setReply(e.target.value)} onKeyDown={onChatKey} placeholder="Ask a question or add a detail…" /><button className="primary-button" type="submit" disabled={analysisBusy||chatBusy||!reply.trim()}>Send reply →</button></form>:null}
-            {proposal.quote?<div className="proposal-quote"><span className="detail-label">FIXED-SCOPE PROJECT QUOTE</span><div className="proposal-price"><strong>USD {(proposal.quote.priceCents/100).toLocaleString("en-US")}</strong><span>one-time build fee</span></div><p>Estimated delivery: <strong>{proposal.quote.timelineDays} days</strong> after requirements and access are ready and the start is confirmed.</p><div className="proposal-agreement"><h3>Project service agreement</h3><pre>{proposal.quote.terms}</pre><button className="primary-button proposal-accept-button" type="button" onClick={accept} disabled={acceptBusy}>{accepted?"Retry confirmation email":acceptBusy?"Recording agreement…":"I agree — start this automation"}</button><small>Acceptance records your agreement and requests a start-date confirmation. No payment is taken by this button.</small></div></div>:null}
-            {accepted?<div className="proposal-booking-confirmed"><strong>Congratulations — agreement recorded</strong><p>Reference: {accepted.id}</p><p>{emailSent?"Confirmation email sent.":"Your booking is saved, but email delivery needs attention. Use “Retry confirmation email” to try delivery again."}</p></div>:null}
+            {proposal.quote?<div className="proposal-quote"><span className="detail-label">FIXED-SCOPE PROJECT QUOTE</span><div className="proposal-price"><strong>{proposal.quote.priceCents===0?"FREE DEMO":"USD "+(proposal.quote.priceCents/100).toLocaleString("en-US")}</strong><span>{proposal.quote.priceCents===0?"five-day demo":"proposed one-time build fee · negotiable before agreement"}</span></div><p>Estimated delivery: <strong>{proposal.quote.timelineDays} days</strong> after requirements and access are ready and the start is confirmed.</p><div className="proposal-agreement"><h3>Project service agreement</h3><pre>{proposal.quote.terms}</pre><label className="proposal-agree-label">Type <strong>I agree</strong> to accept this scope and request the project start.<input value={agreementText} onChange={e=>setAgreementText(e.target.value)} maxLength={20} autoComplete="off" placeholder="Type I agree" disabled={!!accepted} /></label><button className="primary-button proposal-accept-button" type="button" onClick={accept} disabled={acceptBusy||agreementText.trim().toLowerCase()!=="i agree"}>{accepted?"Agreement recorded":acceptBusy?"Recording agreement…":proposal.quote.priceCents===0?"I agree — contract my demo":"I agree — contract my automation"}</button><small>Acceptance records the agreed scope and asks Tanisha to confirm the start. It is not a payment authorization. A review after delivery is optional and must be honest.</small></div></div>:null}
+            {accepted?<div className="proposal-booking-confirmed"><strong>{accepted.priceCents===0?"🎉 Your demo is contracted.":"🎉 Your automation is contracted."}</strong><p>Reference: {accepted.id}</p><p>{emailSent?"Confirmation email sent.":"Your agreement is saved, but email delivery needs attention. Tanisha can follow up using the enquiry details."}</p></div>:null}
             {chatError?<p className="contact-feedback error" role="alert">{chatError}</p>:null}
             {emailSent && !accepted?<p className="proposal-email-note">A receipt has also been sent to your email address.</p>:null}{!emailSent && !accepted?<p className="proposal-email-note">Your proposal is saved here, but the acknowledgement email could not be sent. You can continue in this chat.</p>:null}
           </div>
