@@ -57,8 +57,9 @@ export async function POST(request:Request) {
         }
       }
     }
-    await db("workmate_proposals?id=eq."+encodeURIComponent(proposalRow.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({proposal:nextProposal,status:nextStatus,updated_at:new Date().toISOString()})});
-    await db("workmate_messages",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({proposal_id:proposalRow.id,role:"assistant",content:assistantReply})});
+    await db("rpc/save_workmate_assistant_message",{method:"POST",body:JSON.stringify({
+      p_session_hash:sessionHash,p_content:assistantReply,p_proposal:nextProposal,p_status:nextStatus
+    })});
     return json({success:true,reply:assistantReply,proposal:{title:nextProposal.title,problem:nextProposal.problem,scope:nextProposal.scope,deliverables:nextProposal.deliverables,quote}});
   } catch(error) {
     const code=error instanceof Error?error.message:"";
