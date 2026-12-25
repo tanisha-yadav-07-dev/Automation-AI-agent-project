@@ -64,17 +64,15 @@ export async function POST(request:Request) {
       p_initial_message:message,p_proposal:proposal,p_status:quote?"quoted":"chatting"
     })}) as {id?:string};
     if(!created?.id) throw new Error("DATABASE_INSERT_FAILED");
-    const owner=process.env.OWNER_EMAIL?.trim();
-    let customerEmailSent=false;
-    try {
-      await sendWorkmateEmail(email,"We received your Workmate automation request",
-        "Hi "+name+",\n\nWe have received your request. Your Workmate proposal conversation is open in the browser where you submitted it. You can continue there to clarify the workflow and review a written quote before deciding.\n\nNo booking has been made and no payment has been taken.\n\nWorkmate");
-      customerEmailSent=true;
-    } catch { /* Email failure does not lose the saved proposal. */ }
-    if(owner && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner)) {
-      try { await sendWorkmateEmail(owner,"New Workmate automation enquiry", "Customer: "+name+" ("+email+")\n\nRequest:\n"+message+"\n\nProposed workflow: "+title+"\nScope:\n"+scope); } catch { /* Owner email is best-effort; proposal remains stored. */ }
-    }
-    return json({success:true,proposal:{title,problem,scope,deliverables,reply:proposal.reply,quote:quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:null},emailSent:customerEmailSent},200,{"Set-Cookie":sessionCookie(tokenValue)});
+    const owner=process.env.OWNER_EMAIL?.trim()||"";
+    const ownerValid=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner);
+    const customerMail=sendWorkmateEmail(email,"We received your Workmate automation request",
+      "Hi "+name+",\n\nWe have received your request. Your Workmate proposal conversation is open in the browser where you submitted it. You can continue there to clarify the workflow and review a written quote before deciding.\n\nNo booking has been made and no payment has been taken.\n\nWorkmate")
+      .then(()=>true).catch(()=>false);
+    const ownerMail=ownerValid
+      ? sendWorkmateEmail(owner,"New Workmate automation enquiry","Customer: "+name+" ("+email+")\n\nRequest:\n"+message+"\n\nProposed workflow: "+title+"\nScope:\n"+scope).catch(()=>false)
+      : Promise.resolve(false);
+    const [customerEmailSent]=await Promise.all([customerMail,ownerMail]);\n    return json({success:true,proposal:{title,problem,scope,deliverables,reply:proposal.reply,quote:quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:null},emailSent:customerEmailSent},200,{"Set-Cookie":sessionCookie(tokenValue)});
   } catch(error) {
     const code=error instanceof Error?error.message:"";
     if(code==="DATABASE_NOT_CONFIGURED") return json({error:"Proposal storage is not configured yet. Please try again later."},503);
