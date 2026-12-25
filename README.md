@@ -1,4 +1,5 @@
 # Workmate — Business Operations Agents
+![Uploading image.png…]()
 
 A security-first proof-of-work project demonstrating receivables follow-up, purchase-order matching, and daily operations exception detection.
 
