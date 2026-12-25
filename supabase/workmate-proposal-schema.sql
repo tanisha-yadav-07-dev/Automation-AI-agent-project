@@ -70,6 +70,52 @@ grant select, insert on table public.workmate_messages to service_role;
 grant select, insert on table public.workmate_agreements to service_role;
 grant select, insert, update on table public.workmate_email_outbox to service_role;
 
+create or replace function public.create_workmate_proposal(
+  p_session_hash text, p_customer_name text, p_customer_email text,
+  p_initial_message text, p_proposal jsonb, p_status text
+) returns jsonb
+language plpgsql security invoker set search_path = ''
+as $
+declare
+  v_id uuid;
+begin
+  if p_status not in ('chatting','quoted') then raise exception 'Invalid proposal state'; end if;
+  insert into public.workmate_proposals(
+    session_hash,customer_name,customer_email,initial_message,proposal,status,message_count
+  ) values (
+    p_session_hash,p_customer_name,p_customer_email,p_initial_message,p_proposal,p_status,1
+  ) returning id into v_id;
+  insert into public.workmate_messages(proposal_id,role,content)
+  values (v_id,'user',p_initial_message),(v_id,'assistant',p_proposal->>'reply');
+  return jsonb_build_object('id',v_id);
+end;
+$;
+
+create or replace function public.save_workmate_assistant_message(
+  p_session_hash text, p_content text, p_proposal jsonb, p_status text
+) returns boolean
+language plpgsql security invoker set search_path = ''
+as $
+declare
+  v_proposal public.workmate_proposals%rowtype;
+begin
+  select * into v_proposal from public.workmate_proposals
+  where session_hash=p_session_hash for update;
+  if not found or v_proposal.expires_at<=now()
+    or v_proposal.status not in ('chatting','quoted') then
+    raise exception 'Proposal session unavailable';
+  end if;
+  if p_status not in ('chatting','quoted') then raise exception 'Invalid proposal state'; end if;
+  if v_proposal.status='quoted' and p_status<>'quoted' then raise exception 'Quoted proposal is locked'; end if;
+  update public.workmate_proposals
+  set proposal=p_proposal,status=p_status,updated_at=now()
+  where id=v_proposal.id;
+  insert into public.workmate_messages(proposal_id,role,content)
+  values (v_proposal.id,'assistant',p_content);
+  return true;
+end;
+$;
+
 create or replace function public.append_workmate_user_message(
   p_session_hash text, p_request_id uuid, p_content text
 ) returns jsonb
@@ -153,6 +199,10 @@ begin
 end;
 $$;
 
+revoke all on function public.create_workmate_proposal(text,text,text,text,jsonb,text) from public,anon,authenticated;
+revoke all on function public.save_workmate_assistant_message(text,text,jsonb,text) from public,anon,authenticated;
+grant execute on function public.create_workmate_proposal(text,text,text,text,jsonb,text) to service_role;
+grant execute on function public.save_workmate_assistant_message(text,text,jsonb,text) to service_role;
 revoke all on function public.append_workmate_user_message(text,uuid,text) from public,anon,authenticated;
 revoke all on function public.accept_workmate_proposal(text,text) from public,anon,authenticated;
 grant execute on function public.append_workmate_user_message(text,uuid,text) to service_role;
