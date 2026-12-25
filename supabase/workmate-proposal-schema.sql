@@ -203,9 +203,33 @@ begin
 end;
 $$;
 
+create or replace function public.claim_workmate_email_outbox(p_agreement_id uuid)
+returns table(id uuid,recipient text,email_type text,attempts integer)
+language plpgsql security invoker set search_path = ''
+as $
+begin
+  return query
+  with candidates as (
+    select o.id
+    from public.workmate_email_outbox o
+    where o.agreement_id=p_agreement_id
+      and (o.status='pending' or (o.status='sending' and o.claimed_at < now() - interval '2 minutes'))
+    order by o.created_at
+    for update skip locked
+  )
+  update public.workmate_email_outbox o
+  set status='sending',claimed_at=now(),attempts=least(o.attempts+1,20)
+  from candidates c
+  where o.id=c.id
+  returning o.id,o.recipient,o.email_type,o.attempts;
+end;
+$;
+
 revoke all on function public.create_workmate_proposal(text,text,text,text,jsonb,text) from public,anon,authenticated;
 revoke all on function public.save_workmate_assistant_message(text,text,jsonb,text) from public,anon,authenticated;
 grant execute on function public.create_workmate_proposal(text,text,text,text,jsonb,text) to service_role;
+revoke all on function public.claim_workmate_email_outbox(uuid) from public,anon,authenticated;
+grant execute on function public.claim_workmate_email_outbox(uuid) to service_role;
 grant execute on function public.save_workmate_assistant_message(text,text,jsonb,text) to service_role;
 revoke all on function public.append_workmate_user_message(text,uuid,text) from public,anon,authenticated;
 revoke all on function public.accept_workmate_proposal(text,text) from public,anon,authenticated;
