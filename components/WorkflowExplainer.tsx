@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./WorkflowExplainer.css";
 
 type Stage={title:string;copy:string;node:string;status:string};
@@ -41,26 +41,39 @@ const flows:Record<string,Flow>={
 };
 const videoUrl="https://raw.githubusercontent.com/tanisha-yadav-07-dev/Automation-AI-agent-project/main/Lead%20saved%20in%205%20seconds%20(online-video-cutter.com).mp4";
 export default function WorkflowExplainer({number}:{number:string}){
- const flow=flows[number];const [active,setActive]=useState(0);
- useEffect(()=>{setActive(0)},[number]);
+ const flow=flows[number];const [active,setActive]=useState(0);const track=useRef<HTMLElement>(null);const pin=useRef<HTMLDivElement>(null);
+ const pinned=()=>!!pin.current&&getComputedStyle(pin.current).position==="sticky";
+ useEffect(()=>{setActive(0);if(number!=="02")return;let frame=0;
+  const update=()=>{frame=0;const el=track.current;if(!el||!pin.current||!pinned())return;const distance=el.offsetHeight-pin.current.offsetHeight;if(distance<=0)return;
+   const progress=Math.min(1,Math.max(0,-el.getBoundingClientRect().top/distance));const step=Math.min(3,Math.floor(progress*4));
+   el.style.setProperty("--segment",String(Math.min(1,progress*4-step)));setActive(step)};
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(update)};update();window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",schedule);
+  return()=>{cancelAnimationFrame(frame);window.removeEventListener("scroll",schedule);window.removeEventListener("resize",schedule)};
+ },[number]);
+ const select=(index:number)=>{const el=track.current;if(!el||!pin.current||!pinned()){setActive(index);return}const distance=el.offsetHeight-pin.current.offsetHeight;const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top+distance*(index+.5)/4,behavior:reduced?"instant":"smooth"})};
  if(!flow)return null;
- if(number==="01") return <section className="business-explainer lead-video-only" aria-label="Lead responder demonstration">
-  <video className="workflow-demo-video lead-demo-video" src={videoUrl} autoPlay muted loop playsInline preload="auto" aria-label="Workmate lead responder demonstration"/>
- </section>;
+ if(number==="01")return <section className="business-explainer lead-video-only" aria-label="Lead responder demonstration"><video className="workflow-demo-video lead-demo-video" src={videoUrl} autoPlay muted loop playsInline preload="auto" aria-label="Workmate lead responder demonstration"/></section>;
+ if(number==="02"){
+  const steps=[
+   {title:"A messy email comes in",body:"A customer sends a free-form message with the job details mixed into ordinary conversation."},
+   {title:"Important details are extracted",body:"The workflow separates the customer, phone number, service, property size, address and extra notes into consistent fields."},
+   {title:"Missing information is flagged",body:"Required details are checked. Missing pet information or arrival time is highlighted instead of guessed."},
+   {title:"A clean handoff is prepared",body:"A spreadsheet-ready row is paired with one short clarification draft. A person reviews it before anything is saved or sent."}
+  ];
+  const rows=[[["Messy customer email"]],[["Extracted customer fields"]],[["Complete fields","Missing information"]],[["Clean spreadsheet row"],["Clarification draft","Owner approval"]]];
+  return <section ref={track} className="wf-track" aria-label="How the email organiser works"><div ref={pin} className="wf-pin">
+   <div className="wf-left"><h2>From messy email to an organised customer record</h2><p className="wf-intro">Scroll to see how one customer email becomes a clean record—with missing details caught before handoff.</p>
+    <ol className="wf-steps">{steps.map((step,i)=><li key={step.title} className={i===active?"active":i<active?"passed":""}><button type="button" aria-current={i===active?"step":undefined} onClick={()=>select(i)}>{step.title}</button><div className="wf-body"><div><p>{step.body}</p></div></div></li>)}</ol>
+   </div>
+   <div className="wf-canvas"><div className="wf-diagram">{rows.flatMap((group,step)=>group.map((nodes,r)=><div key={step+"-"+r} className={"wf-row "+(step<=active?"shown":"")} aria-hidden={step>active}><div>{(step>0||r>0)&&<span className="wf-link"/>}<div className={"wf-nodes "+(nodes.length>1?"branch":"")}>{nodes.map(node=><span key={node} className={"wf-node "+(node==="Owner approval"?"gate":step===active?"now":"")}>{node}</span>)}</div></div></div>))}</div></div>
+  </div></section>;
+ }
  return <section className="business-explainer" aria-label={"How "+flow.headline}>
   <header className="business-explainer-head"><span className="eyebrow">{flow.eyebrow}</span><h2>{flow.headline}</h2><p>{flow.promise}</p></header>
-  <div className="business-flow-layout">
-   <div className="business-flow-diagram" aria-label="Workflow diagram">
-    <div className="business-flow-source"><span>START</span><strong>{({"02":"Customer email","03":"Customer review","04":"Supplier invoice","05":"Approved quote","06":"Business records"} as Record<string,string>)[number]}</strong></div>
-    <div className="business-flow-connector"/>
-    {flow.stages.map((stage,index)=><div className={"business-flow-node "+(index===active?"active":"")+(index===flow.stages.length-1?" approval":"")} key={stage.title}>
-      <button type="button" onClick={()=>setActive(index)} aria-pressed={index===active}><span className="business-flow-index">{String(index+1).padStart(2,"0")}</span><span className="business-flow-node-copy"><strong>{stage.node}</strong><small>{stage.status}</small></span><span className="business-flow-arrow">→</span></button>
-      {index<flow.stages.length-1?<div className="business-flow-connector"/>:null}
-    </div>)}
-   </div>
-   <aside className="business-flow-explanation"><span className="eyebrow">WHAT HAPPENS AT THIS POINT</span><span className="business-flow-step-count">STEP {active+1} / {flow.stages.length}</span><h3>{flow.stages[active].title}</h3><p>{flow.stages[active].copy}</p><div className="business-flow-status">{flow.stages[active].status}</div><div className="business-flow-dots">{flow.stages.map((stage,index)=><button type="button" key={stage.title} onClick={()=>setActive(index)} aria-label={"Show step "+(index+1)} aria-pressed={active===index}/>)}</div></aside>
+  <div className="business-flow-layout"><div className="business-flow-diagram" aria-label="Workflow diagram"><div className="business-flow-source"><span>START</span><strong>{({"03":"Customer review","04":"Supplier invoice","05":"Approved quote","06":"Business records"} as Record<string,string>)[number]}</strong></div><div className="business-flow-connector"/>
+   {flow.stages.map((stage,index)=><div className={"business-flow-node "+(index===active?"active":"")+(index===flow.stages.length-1?" approval":"")} key={stage.title}><button type="button" onClick={()=>setActive(index)} aria-pressed={index===active}><span className="business-flow-index">{String(index+1).padStart(2,"0")}</span><span className="business-flow-node-copy"><strong>{stage.node}</strong><small>{stage.status}</small></span><span className="business-flow-arrow">→</span></button>{index<flow.stages.length-1?<div className="business-flow-connector"/>:null}</div>)}
   </div>
-  <div className="integration-boundary"><div><span className="eyebrow">WHAT THIS DEMO CAN SHOW</span><p>{flow.live}</p></div><div><span className="eyebrow">WHAT NEEDS A REAL CONNECTION</span><p>{flow.needs}</p></div></div>
-  <p className="explainer-final">{flow.final}</p>
+  <aside className="business-flow-explanation"><span className="eyebrow">WHAT HAPPENS AT THIS POINT</span><span className="business-flow-step-count">STEP {active+1} / {flow.stages.length}</span><h3>{flow.stages[active].title}</h3><p>{flow.stages[active].copy}</p><div className="business-flow-status">{flow.stages[active].status}</div><div className="business-flow-dots">{flow.stages.map((stage,index)=><button type="button" key={stage.title} onClick={()=>setActive(index)} aria-label={"Show step "+(index+1)} aria-pressed={active===index}/>)}</div></aside></div>
+  <div className="integration-boundary"><div><span className="eyebrow">WHAT THIS DEMO CAN SHOW</span><p>{flow.live}</p></div><div><span className="eyebrow">WHAT NEEDS A REAL CONNECTION</span><p>{flow.needs}</p></div></div><p className="explainer-final">{flow.final}</p>
  </section>;
 }
