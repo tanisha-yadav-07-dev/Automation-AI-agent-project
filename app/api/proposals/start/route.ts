@@ -47,7 +47,7 @@ export async function POST(request:Request) {
     let quote:ReturnType<typeof getQuote>|null=null;
     let assistantReply=analysis.reply.trim();
     const firstQuestion=safeText(analysis.clarifyingQuestion,300)?analysis.clarifyingQuestion.trim():"";
-    if(firstQuestion && !assistantReply.toLowerCase().includes(firstQuestion.toLowerCase())) assistantReply += "\\n\\n"+firstQuestion;
+    if(firstQuestion && !assistantReply.toLowerCase().includes(firstQuestion.toLowerCase())) assistantReply += "\n\n"+firstQuestion;
     if(ready) {
       try { quote=getQuote(complexity); }
       catch { assistantReply += " I have mapped the work, but the provider must confirm the project pricing before I can show a fixed quote. No booking has been made."; }
