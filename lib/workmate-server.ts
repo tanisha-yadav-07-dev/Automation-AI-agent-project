@@ -105,16 +105,32 @@ export async function groq(messages: { role: "system" | "user" | "assistant"; co
       method: "POST", cache: "no-store", signal: controller.signal,
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+        // Pin a supported model; a stale GROQ_MODEL cannot route requests to a retired model.
+        model: "openai/gpt-oss-120b",
         temperature: 0.15, max_tokens: 900, response_format: { type: "json_object" }, messages
       })
     });
-    if (!response.ok) throw new Error("AI_UPSTREAM_FAILED");
+    if (!response.ok) {
+      // Log provider status only; never log customer prompts, email addresses or credentials.
+      console.error("[workmate-ai] Groq request failed", { status: response.status, model: "openai/gpt-oss-120b" });
+      throw new Error("AI_UPSTREAM_FAILED");
+    }
     const payload = await response.json() as { choices?: { message?: { content?: string } }[] };
     const raw = payload.choices?.[0]?.message?.content;
-    if (typeof raw !== "string" || raw.length > 12000) throw new Error("AI_OUTPUT_INVALID");
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("AI_OUTPUT_INVALID");
+    if (typeof raw !== "string" || raw.length > 12000) {
+      console.error("[workmate-ai] Groq returned missing or oversized content");
+      throw new Error("AI_OUTPUT_INVALID");
+    }
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw); }
+    catch {
+      console.error("[workmate-ai] Groq returned non-JSON content");
+      throw new Error("AI_OUTPUT_INVALID");
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      console.error("[workmate-ai] Groq returned a non-object JSON response");
+      throw new Error("AI_OUTPUT_INVALID");
+    }
     return parsed as Record<string, unknown>;
   } finally {
     clearTimeout(timer);
