@@ -76,6 +76,7 @@ export async function POST(request:Request) {
     return json({success:true,proposal:{title,problem,scope,deliverables,reply:proposal.reply,quote:quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:null},emailSent:customerEmailSent},200,{"Set-Cookie":sessionCookie(tokenValue)});
   } catch(error) {
     const code=error instanceof Error?error.message:"";
+    if(code==="EMAIL_LIMITED") return json({error:"This email address has reached the enquiry limit. Please try again tomorrow."},429);
     if(code==="DATABASE_NOT_CONFIGURED") return json({error:"Proposal storage is not configured yet. Please try again later."},503);
     if(code==="AI_NOT_CONFIGURED") return json({error:"The proposal assistant is temporarily unavailable."},503);
     if(code==="QUOTE_CONFIGURATION_INVALID") return json({error:"The quote settings need an owner review before a price can be shown."},503);
