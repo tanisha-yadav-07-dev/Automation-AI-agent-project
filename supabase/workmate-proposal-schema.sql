@@ -17,6 +17,7 @@ create table if not exists public.workmate_proposals (
 );
 alter table public.workmate_proposals add column if not exists assistant_pending_until timestamptz;
 create index if not exists workmate_proposals_expiry_idx on public.workmate_proposals (expires_at);
+create index if not exists workmate_proposals_email_created_idx on public.workmate_proposals (customer_email, created_at desc);
 
 create table if not exists public.workmate_messages (
   id uuid primary key default gen_random_uuid(),
@@ -88,6 +89,12 @@ declare
   v_id uuid;
 begin
   if p_status not in ('chatting','quoted') then raise exception 'Invalid proposal state'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(lower(p_customer_email),0));
+  if (select count(*) from public.workmate_proposals
+      where customer_email=lower(p_customer_email)
+        and created_at > now() - interval '24 hours') >= 3 then
+    raise exception 'Email intake limit reached';
+  end if;
   insert into public.workmate_proposals(
     session_hash,customer_name,customer_email,initial_message,proposal,status,message_count
   ) values (
