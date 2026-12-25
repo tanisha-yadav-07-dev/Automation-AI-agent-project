@@ -76,7 +76,7 @@ create or replace function public.create_workmate_proposal(
   p_initial_message text, p_proposal jsonb, p_status text
 ) returns jsonb
 language plpgsql security invoker set search_path = ''
-as $
+as $$
 declare
   v_id uuid;
 begin
@@ -90,13 +90,13 @@ begin
   values (v_id,'user',p_initial_message),(v_id,'assistant',p_proposal->>'reply');
   return jsonb_build_object('id',v_id);
 end;
-$;
+$$;
 
 create or replace function public.save_workmate_assistant_message(
   p_session_hash text, p_content text, p_proposal jsonb, p_status text
 ) returns boolean
 language plpgsql security invoker set search_path = ''
-as $
+as $$
 declare
   v_proposal public.workmate_proposals%rowtype;
 begin
@@ -115,7 +115,7 @@ begin
   values (v_proposal.id,'assistant',p_content);
   return true;
 end;
-$;
+$$;
 
 create or replace function public.append_workmate_user_message(
   p_session_hash text, p_request_id uuid, p_content text
