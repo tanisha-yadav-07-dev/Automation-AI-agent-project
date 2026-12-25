@@ -66,3 +66,10 @@
 .explainer-final{margin:14px 0 0;padding:12px 15px;border-left:3px solid #087f6c;background:#edf5ef;color:#385c4d;font-size:11px;line-height:1.65}
 @media(max-width:760px){.business-explainer{padding:26px 0 38px}.explainer-video-block,.business-flow-layout{grid-template-columns:1fr;gap:14px}.business-flow-explanation{min-height:0}.integration-boundary{grid-template-columns:1fr}.business-flow-diagram{padding:15px 10px}.business-flow-node>button{padding:11px 10px}.business-flow-node-copy strong{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.business-flow-node>button{transition:none}}
+
+
+/* Automation 03: customer feedback video and concise value statement */
+.review-video-only{width:100%;max-width:1180px;margin:0 auto;padding:8px 0 54px}
+.review-demo-video{display:block;width:100%;max-height:690px;aspect-ratio:16/9;object-fit:contain;background:#171717;border-radius:16px;box-shadow:0 18px 48px rgba(45,33,27,.12)}
+.review-video-copy{max-width:760px;margin:22px auto 0;text-align:center;color:#62574e;font-size:clamp(15px,1.5vw,18px);line-height:1.7}
+@media(max-width:650px){.review-video-only{padding:4px 0 32px}.review-demo-video{border-radius:10px}.review-video-copy{margin-top:15px;padding:0 8px;font-size:14px;line-height:1.65}}
