@@ -54,6 +54,21 @@ export default function ProposalFlow() {
     return ()=>{disposed=true;if(widgetId.current && window.turnstile){window.turnstile.remove(widgetId.current);widgetId.current=null;}};
   },[]);
 
+  useEffect(()=>{
+    let active=true;
+    fetch("/api/proposals/state",{method:"GET",credentials:"same-origin",cache:"no-store"})
+      .then(response=>response.ok?response.json():null)
+      .then(data=>{
+        if(!active || !data?.active || !data.proposal || typeof data.proposal.title!=="string") return;
+        setProposal(data.proposal as Proposal);
+        setMessages(Array.isArray(data.messages)?data.messages as ChatMessage[]:[]);
+        setAccepted(data.accepted||null);
+        setEmailSent(data.emailSent===true);
+      })
+      .catch(()=>{});
+    return ()=>{active=false;};
+  },[]);
+
   async function freshToken() {
     if(token) return token;
     if(!widgetId.current || !window.turnstile) return "";
