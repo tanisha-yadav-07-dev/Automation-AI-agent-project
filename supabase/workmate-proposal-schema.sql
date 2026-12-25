@@ -66,7 +66,8 @@ alter table public.workmate_agreements enable row level security;
 alter table public.workmate_email_outbox enable row level security;
 
 revoke all on table public.workmate_proposals, public.workmate_messages,
-  public.workmate_agreements, public.workmate_email_outbox from public, anon, authenticated;
+  public.workmate_agreements, public.workmate_email_outbox from public, anon, authenticated, service_role;
+grant usage on schema public to service_role;
 grant select, insert, update on table public.workmate_proposals to service_role;
 grant select, insert on table public.workmate_messages to service_role;
 grant select, insert on table public.workmate_agreements to service_role;
