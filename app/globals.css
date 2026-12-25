@@ -471,3 +471,65 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
 .lead-welcome-dismiss{padding:8px 12px;border:0;background:transparent;color:#6f675f;font:600 12px Arial,Helvetica,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .lead-welcome-dismiss:focus-visible{outline:3px solid rgba(8,185,157,.35);outline-offset:3px;border-radius:4px}
 @media(max-width:600px){.lead-welcome-modal{padding:25px 20px;border-radius:14px}.lead-welcome-modal p{font-size:13px}.lead-welcome-actions .primary-button{width:100%}}
+
+
+/* Workmate proposal-to-agreement flow */
+.proposal-flow{width:100%;display:grid;gap:13px}
+.proposal-flow>p{margin:0;color:#655a51;font-size:12px;line-height:1.7}
+.proposal-intake{gap:12px}
+.proposal-intake label span{font-weight:400;color:#8a8078}
+.proposal-intake textarea{min-height:125px;resize:vertical}
+.proposal-intake .primary-button{width:100%;justify-content:center}
+.proposal-security{min-height:10px;display:flex;justify-content:center;align-items:center}
+.proposal-security>span{font-size:11px;color:#b42318}
+.proposal-privacy{color:#81756c;font-size:10px;line-height:1.5}
+.proposal-reopen{justify-self:start;border:0;background:transparent;color:#087f6c;font-size:12px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.proposal-overlay{position:fixed;z-index:1200;inset:0;display:grid;place-items:center;padding:18px;background:rgba(24,29,31,.64);backdrop-filter:blur(7px)}
+.proposal-dialog{width:min(100%,760px);max-height:min(92dvh,900px);display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(53,38,31,.16);border-radius:20px;background:#fffdfa;box-shadow:0 28px 100px rgba(0,0,0,.3)}
+.proposal-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:24px 26px 18px;border-bottom:1px solid rgba(53,38,31,.12)}
+.proposal-dialog-header h2{margin:7px 0 4px;font:600 clamp(25px,4vw,34px)/1.1 'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;letter-spacing:-.7px;color:var(--ink)}
+.proposal-dialog-header p{margin:0;color:#766b62;font-size:12px}
+.proposal-close{flex:0 0 auto;width:36px;height:36px;border:1px solid rgba(53,38,31,.18);border-radius:50%;background:#fff;color:#3d342e;font-size:24px;line-height:1;cursor:pointer}
+.proposal-dialog-body{padding:22px 26px 26px;overflow:auto;overscroll-behavior:contain;display:grid;gap:20px}
+.proposal-summary{padding:17px;border:1px solid rgba(53,38,31,.13);border-radius:13px;background:#f8f7f2}
+.proposal-summary h3{margin:7px 0 6px;font:600 23px/1.2 'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;color:var(--ink)}
+.proposal-summary>p,.proposal-scope p{margin:0;color:#5d554e;font-size:12px;line-height:1.65}
+.proposal-scope{margin-top:15px;padding-top:13px;border-top:1px solid rgba(53,38,31,.12)}
+.proposal-scope>strong{display:block;margin-bottom:5px;font-size:12px;color:#302a25}
+.proposal-scope ul{margin:9px 0 0;padding-left:18px;display:grid;gap:5px;color:#4f4942;font-size:12px;line-height:1.5}
+.proposal-chat{display:grid;gap:11px}
+.proposal-message{max-width:88%;padding:12px 14px;border:1px solid rgba(53,38,31,.13);border-radius:12px;background:#fff;box-shadow:0 3px 10px rgba(45,33,27,.035)}
+.proposal-message.user{justify-self:end;background:#edf7f4;border-color:rgba(8,127,108,.18)}
+.proposal-message>span{display:block;margin-bottom:5px;color:#087f6c;font-size:8px;font-weight:900;letter-spacing:1px}
+.proposal-message p{margin:0;color:#3f3933;font-size:12px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.proposal-chat-form{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:end}
+.proposal-chat-form textarea{min-width:0;min-height:58px;padding:12px;border:1px solid rgba(53,38,31,.2);border-radius:10px;background:#fff;color:#302a25;font:13px/1.5 Arial,Helvetica,sans-serif;resize:vertical}
+.proposal-chat-form textarea:focus{outline:3px solid rgba(8,185,157,.18);border-color:#079e87}
+.proposal-chat-form .primary-button{min-height:44px;padding:0 17px}
+.proposal-quote{padding:20px;border:1px solid rgba(8,127,108,.25);border-radius:14px;background:#f4faf7}
+.proposal-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px;margin:8px 0}
+.proposal-price strong{font:700 clamp(30px,5vw,42px)/1.05 'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;color:#087f6c}
+.proposal-price span,.proposal-quote>p{color:#655a51;font-size:11px}
+.proposal-quote>p{margin:0 0 15px;line-height:1.6}
+.proposal-agreement{padding:16px;border:1px solid rgba(53,38,31,.13);border-radius:10px;background:#fff}
+.proposal-agreement h3{margin:0 0 10px;font:600 19px 'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif}
+.proposal-agreement pre{max-height:190px;overflow:auto;margin:0;padding:12px;border-radius:7px;background:#f7f5f0;color:#4b433c;font:10px/1.6 Arial,Helvetica,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.proposal-accept-button{width:100%;justify-content:center;margin-top:13px}
+.proposal-agreement>small{display:block;margin-top:9px;color:#776d64;font-size:9px;line-height:1.5}
+.proposal-booking-confirmed{padding:17px;border:1px solid rgba(8,127,108,.25);border-radius:12px;background:#eaf6ef;color:#245c43}
+.proposal-booking-confirmed strong{font-size:14px}
+.proposal-booking-confirmed p{margin:6px 0 0;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.proposal-dialog-footer{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:12px 26px;border-top:1px solid rgba(53,38,31,.12);background:#fbfaf6}
+.proposal-dialog-footer span{color:#81756c;font-size:9px}
+.proposal-dialog-footer button{border:0;background:transparent;color:#087f6c;font-size:11px;font-weight:800;cursor:pointer}
+.proposal-email-note{margin:0;color:#087f6c;font-size:10px}
+@media(max-width:650px){
+ .proposal-overlay{padding:0;align-items:end}
+ .proposal-dialog{width:100%;max-height:96dvh;border-radius:18px 18px 0 0}
+ .proposal-dialog-header{padding:19px 18px 14px}
+ .proposal-dialog-body{padding:16px 18px 20px;gap:15px}
+ .proposal-dialog-footer{padding:10px 18px}
+ .proposal-chat-form{grid-template-columns:1fr}
+ .proposal-chat-form .primary-button{width:100%}
+ .proposal-message{max-width:96%}
+}
