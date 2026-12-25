@@ -141,13 +141,9 @@ export function safeText(value: unknown, max: number): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= max &&
     !/[\u0000-\u0008\u000B\u000C\u000D\u000E-\u001F]/.test(value);
 }
-export function getQuote(complexity: "simple" | "connected" | "complex") {
-  const variable = complexity === "simple" ? "WORKMATE_PRICE_SIMPLE_USD" :
-    complexity === "connected" ? "WORKMATE_PRICE_CONNECTED_USD" : "WORKMATE_PRICE_COMPLEX_USD";
-  const raw = process.env[variable];
-  if (!raw || !/^[0-9]{2,6}$/.test(raw)) throw new Error("QUOTE_CONFIGURATION_INVALID");
-  const amount = Number(raw);
-  if (!Number.isSafeInteger(amount) || amount < 50 || amount > 100000) throw new Error("QUOTE_CONFIGURATION_INVALID");
+export function getQuote(complexity: "simple" | "connected" | "complex", demo = false) {
+  if (demo) return { priceCents: 0, currency: "USD" as const, timelineDays: 5 };
+  const amount = complexity === "simple" ? 200 : complexity === "connected" ? 350 : 500;
   return { priceCents: amount * 100, currency: "USD" as const, timelineDays: complexity === "simple" ? 10 : 12 };
 }
 export function buildTerms(title: string, scope: string, priceDollars: number, days: number) {
@@ -160,6 +156,7 @@ export function buildTerms(title: string, scope: string, priceDollars: number, d
     "Estimated delivery: " + days + " calendar days after requirements, access and required customer materials are received and the project start is confirmed by the provider.",
     "Changes outside the agreed scope require a separate written estimate and customer approval.",
     "The provider will not access production accounts, send customer communications, move funds or make irreversible changes without separately agreed authorization.",
+    "After delivery, the customer may optionally leave an honest review on a platform of their choice. A review is not a condition of service and no positive rating is requested.",
     "Customer approval records acceptance of this proposed scope and fee and requests that the provider contact the customer to schedule commencement. It is not a payment authorization.",
     "Either party may request clarification before work begins. Any refund, cancellation, liability and governing-law terms must be agreed separately in writing before commencement."
   ].join("\n\n");
