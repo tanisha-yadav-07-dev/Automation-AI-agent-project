@@ -25,9 +25,10 @@ export async function POST(request:Request) {
   try {
     const id=String(agreement.id);
     const params=new URLSearchParams({select:"id,recipient,email_type,attempts,status",agreement_id:"eq."+id,order:"created_at.asc",limit:"4"});
-    const outbox=await db("workmate_email_outbox?"+params.toString()) as {id:string;recipient:string;email_type:string;attempts:number}[];
-    if(!outbox || outbox.length===0) emailSent=false;
+    const outbox=await db("workmate_email_outbox?"+params.toString()) as {id:string;recipient:string;email_type:string;attempts:number;status:string}[];
     const results=await Promise.all((outbox||[]).map(async item=>{
+      if(item.status==="sent") return true;
+      if(item.status!=="pending") return false;
       const isCustomer=item.email_type==="customer_confirmation";
       const price=Number(agreement.price_cents)/100;
       const currency=String(agreement.currency||"USD");
