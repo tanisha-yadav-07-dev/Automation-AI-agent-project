@@ -30,7 +30,7 @@ export async function POST(request:Request) {
   const message=typeof body.message==="string" ? body.message.trim() : "";
   const token=body.turnstileToken;
   if(!safeText(name,80) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254 ||
-     !safeText(message,3000) || message.length<5 || !safeText(token,2048)) return json({error:"Enter a valid email and a message of at least five characters."},400);
+     !safeText(message,3000) || message.length<5) return json({error:"Enter a valid email and a message of at least five characters."},400);
   if(phase==="intake") {
     if(!safeText(token,2048) || !await verifyTurnstile(token,request,"workmate_proposal")) return json({error:"Security verification failed. Refresh and try again."},403);
     const owner=process.env.OWNER_EMAIL?.trim()||"";
