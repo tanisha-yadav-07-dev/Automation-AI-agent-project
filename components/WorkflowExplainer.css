@@ -76,6 +76,6 @@
 
 
 /* Automation 04: exact supplied invoice overview artwork at the start */
-.invoice-matcher-hero{display:block;width:100%;height:auto;max-height:555px;object-fit:contain;image-rendering:-webkit-optimize-contrast;object-position:center;margin:0 auto clamp(24px,4vw,42px);border:1px solid rgba(53,38,31,.1);border-radius:14px;background:#eef5fa}
+.invoice-matcher-hero{display:block;width:100%;max-width:1344px;height:auto;max-height:none;object-fit:contain;image-rendering:auto;object-position:center;margin:0 auto clamp(24px,4vw,42px);border:1px solid rgba(53,38,31,.1);border-radius:14px;background:#eef5fa}
 .invoice-matcher-explainer .business-explainer-head{margin-top:0}
 @media(max-width:650px){.invoice-matcher-hero{border-radius:10px;margin-bottom:24px}}
