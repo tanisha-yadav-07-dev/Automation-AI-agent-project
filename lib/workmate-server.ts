@@ -108,9 +108,9 @@ export function safeText(value: unknown, max: number) {
 export function getQuote(complexity: "simple" | "connected" | "complex") {
   const variable = complexity === "simple" ? "WORKMATE_PRICE_SIMPLE_USD" :
     complexity === "connected" ? "WORKMATE_PRICE_CONNECTED_USD" : "WORKMATE_PRICE_COMPLEX_USD";
-  const fallback = complexity === "simple" ? 300 : complexity === "connected" ? 600 : 1200;
   const raw = process.env[variable];
-  const amount = raw === undefined || raw === "" ? fallback : Number(raw);
+  if (!raw || !/^[0-9]{2,6}$/.test(raw)) throw new Error("QUOTE_CONFIGURATION_INVALID");
+  const amount = Number(raw);
   if (!Number.isSafeInteger(amount) || amount < 50 || amount > 100000) throw new Error("QUOTE_CONFIGURATION_INVALID");
   return { priceCents: amount * 100, currency: "USD" as const, timelineDays: complexity === "simple" ? 10 : complexity === "connected" ? 12 : 14 };
 }
