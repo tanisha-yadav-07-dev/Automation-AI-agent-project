@@ -13,6 +13,7 @@ export default function ProposalFlow() {
   const [email,setEmail]=useState("");
   const [message,setMessage]=useState("");
   const [sending,setSending]=useState(false);
+  const [analysisBusy,setAnalysisBusy]=useState(false);
   const [error,setError]=useState("");
   const [token,setToken]=useState("");
   const [open,setOpen]=useState(false);
@@ -83,25 +84,44 @@ export default function ProposalFlow() {
   async function start(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const website=(event.currentTarget.elements.namedItem("website") as HTMLInputElement|null)?.value||"";
+    if(startingRef.current) return;
     startingRef.current=true;
     setSending(true);setError("");
+    const payload={name:name.trim(),email:email.trim(),message:message.trim(),website};
     try {
       const turnstileToken=await freshToken();
-      if(!turnstileToken) throw new Error("Complete the security check and try again.");
-      const response=await fetch("/api/proposals/start",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name.trim()||"Customer",email,message,turnstileToken,website})});
-      const data=await response.json().catch(()=>null);
-      if(!response.ok) throw new Error(data?.error||"Your request could not be sent.");
-      if(!data?.proposal || typeof data.proposal.reply!=="string") throw new Error("Your request could not be sent.");
-      const p=data.proposal as Proposal;
-      setProposal(p);setMessages([{role:"assistant",content:p.reply}]);setOpen(true);setEmailSent(data.emailSent===true);
+      if(!turnstileToken) throw new Error("Security check could not complete. Please try again.");
+      const intake=await fetch("/api/proposals/start",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,phase:"intake",turnstileToken})});
+      const intakeData=await intake.json().catch(()=>null);
+      if(!intake.ok || intakeData?.intakeSent!==true) throw new Error(intakeData?.error||"Your message could not be delivered.");
+      const waiting:Proposal={title:"Your message has been sent",problem:"Tanisha has received your original message by email.",scope:"Workmate is now reading your request and preparing the right follow-up questions.",deliverables:[],reply:"Your message was sent to Tanisha. I’m reviewing what you need now.",quote:null};
+      setProposal(waiting);
+      setMessages([{role:"assistant",content:"Your message was sent to Tanisha’s Gmail. I’m reading your request now and will ask only the details needed to understand the workflow."}]);
+      setOpen(true);
       setMessage("");
       setToken("");
       if(widgetId.current) window.turnstile?.reset(widgetId.current);
+      setSending(false);
+      setAnalysisBusy(true);
+      const response=await fetch("/api/proposals/start",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,phase:"analyze"})});
+      const data=await response.json().catch(()=>null);
+      if(!response.ok || !data?.proposal || typeof data.proposal.reply!=="string") {
+        setMessages(current=>[...current,{role:"assistant",content:"Your message has reached Tanisha’s inbox. I could not complete the automated follow-up right now, so Tanisha will review it and reply within 24 hours."}]);
+        return;
+      }
+      const p=data.proposal as Proposal;
+      setProposal(p);
+      setMessages([{role:"assistant",content:"Your message was sent successfully. "+p.reply}]);
+      setEmailSent(data.emailSent===true);
     } catch(err) {
       setError(err instanceof Error?err.message:"Your request could not be sent. Please try again.");
       setToken("");
       if(widgetId.current) window.turnstile?.reset(widgetId.current);
-    } finally {startingRef.current=false;setSending(false);}
+    } finally {
+      startingRef.current=false;
+      setSending(false);
+      setAnalysisBusy(false);
+    }
   }
 
   async function sendReply(event?:FormEvent<HTMLFormElement>) {
@@ -163,8 +183,8 @@ export default function ProposalFlow() {
           <header className="proposal-dialog-header"><div><span className="eyebrow">WORKMATE PROJECT ASSISTANT</span><h2 id="proposal-title">{accepted?"Congratulations — your project is booked.":"Let’s shape your automation."}</h2><p>{accepted?"Agreement recorded":proposal.quote?"Your quote is ready to review":"A few details before we price it"}</p></div><button type="button" className="proposal-close" aria-label="Close proposal" onClick={()=>setOpen(false)}>×</button></header>
           <div className="proposal-dialog-body">
             <div className="proposal-summary"><span className="detail-label">RECOMMENDED AUTOMATION</span><h3>{proposal.title}</h3><p>{proposal.problem}</p><div className="proposal-scope"><strong>What it will do</strong><p>{proposal.scope}</p><ul>{proposal.deliverables.map((item,i)=><li key={i}>{item}</li>)}</ul></div></div>
-            <div className="proposal-chat" aria-live="polite">{messages.map((item,i)=><div className={"proposal-message "+item.role} key={i}><span>{item.role==="assistant"?"WORKMATE":"YOU"}</span><p>{item.content}</p></div>)}{chatBusy?<div className="proposal-message assistant"><span>WORKMATE</span><p>Reviewing your reply…</p></div>:null}</div>
-            {!accepted?<form className="proposal-chat-form" onSubmit={sendReply}><textarea rows={2} maxLength={1500} value={reply} onChange={e=>setReply(e.target.value)} onKeyDown={onChatKey} placeholder="Ask a question or add a detail…" /><button className="primary-button" type="submit" disabled={chatBusy||!reply.trim()}>Send reply →</button></form>:null}
+            <div className="proposal-chat" aria-live="polite">{messages.map((item,i)=><div className={"proposal-message "+item.role} key={i}><span>{item.role==="assistant"?"WORKMATE":"YOU"}</span><p>{item.content}</p></div>)}{analysisBusy?<div className="proposal-message assistant"><span>WORKMATE</span><p>Reading your request and preparing the next question…</p></div>:null}{chatBusy?<div className="proposal-message assistant"><span>WORKMATE</span><p>Reviewing your reply…</p></div>:null}</div>
+            {!accepted?<form className="proposal-chat-form" onSubmit={sendReply}><textarea rows={2} maxLength={1500} value={reply} onChange={e=>setReply(e.target.value)} onKeyDown={onChatKey} placeholder="Ask a question or add a detail…" /><button className="primary-button" type="submit" disabled={analysisBusy||chatBusy||!reply.trim()}>Send reply →</button></form>:null}
             {proposal.quote?<div className="proposal-quote"><span className="detail-label">FIXED-SCOPE PROJECT QUOTE</span><div className="proposal-price"><strong>USD {(proposal.quote.priceCents/100).toLocaleString("en-US")}</strong><span>one-time build fee</span></div><p>Estimated delivery: <strong>{proposal.quote.timelineDays} days</strong> after requirements and access are ready and the start is confirmed.</p><div className="proposal-agreement"><h3>Project service agreement</h3><pre>{proposal.quote.terms}</pre><button className="primary-button proposal-accept-button" type="button" onClick={accept} disabled={acceptBusy}>{accepted?"Retry confirmation email":acceptBusy?"Recording agreement…":"I agree — start this automation"}</button><small>Acceptance records your agreement and requests a start-date confirmation. No payment is taken by this button.</small></div></div>:null}
             {accepted?<div className="proposal-booking-confirmed"><strong>Congratulations — agreement recorded</strong><p>Reference: {accepted.id}</p><p>{emailSent?"Confirmation email sent.":"Your booking is saved, but email delivery needs attention. Use “Retry confirmation email” to try delivery again."}</p></div>:null}
             {chatError?<p className="contact-feedback error" role="alert">{chatError}</p>:null}
