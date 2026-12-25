@@ -4,7 +4,7 @@ import { readJsonLimited } from "@/lib/read-json";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+// llama-3.3-70b-versatile was shut down for Groq developer-tier usage on 2026-08-16.\n// Pin a currently supported production model so a stale GROQ_MODEL env var cannot break this demo.\nconst MODEL = "openai/gpt-oss-120b";
 const WINDOW_MS = 60_000;
 const MAX_REQUESTS_PER_WINDOW = 4;
 const MAX_BUCKETS = 2_000;
@@ -32,11 +32,11 @@ function allowedRequest(ip: string): boolean {
   current.count += 1;
   return true;
 }
-async function verifyTurnstile(token: string, request: Request): Promise<boolean> {
+async function verifyTurnstile(token: string, request: Request): Promise<"valid" | "invalid" | "configuration" | "unavailable"> {
   const secret = process.env.TURNSTILE_SECRET_KEY;
   const expectedHostname = process.env.TURNSTILE_EXPECTED_HOSTNAME?.trim().toLowerCase();
   const requestHostname = new URL(request.url).hostname.toLowerCase();
-  if (!secret || !expectedHostname || requestHostname !== expectedHostname) return false;
+  if (!secret || !expectedHostname) return "configuration";\n  if (requestHostname !== expectedHostname) return "configuration";
   const body = new URLSearchParams({ secret, response: token });
   const remoteIp = request.headers.get("x-real-ip");
   if (remoteIp && remoteIp.length <= 64) body.set("remoteip", remoteIp);
@@ -47,7 +47,7 @@ async function verifyTurnstile(token: string, request: Request): Promise<boolean
       method: "POST", body, signal: controller.signal, cache: "no-store",
       headers: { "Content-Type": "application/x-www-form-urlencoded" }
     });
-    if (!response.ok) return false;
+    if (!response.ok) return "unavailable";
     const result = await response.json() as { success?: boolean; hostname?: string; action?: string };
     return result.success === true &&
       typeof result.hostname === "string" &&
@@ -107,7 +107,7 @@ export async function POST(request: Request) {
         ]
       })
     });
-    if (!upstream.ok) return fail("AI service could not process this request.", 502);
+    if (!upstream.ok) {\n      if (upstream.status === 401 || upstream.status === 403) return fail("Groq rejected the API key. Check GROQ_API_KEY in Vercel and redeploy.", 503);\n      if (upstream.status === 404) return fail("The configured Groq model is unavailable. Automation 01 now uses openai/gpt-oss-120b; check the deployment is up to date.", 503);\n      if (upstream.status === 429) return fail("Groq rate limit or account quota reached. Wait and retry, or check your Groq account limits.", 503);\n      return fail("Groq could not process this request right now. Please retry.", upstream.status >= 500 ? 503 : 502);\n    }
     const payload = await upstream.json() as { choices?: { message?: { content?: string } }[] };
     const raw = payload.choices?.[0]?.message?.content;
     if (typeof raw !== "string" || raw.length > 5_000) return fail("AI returned an invalid response.", 502);
