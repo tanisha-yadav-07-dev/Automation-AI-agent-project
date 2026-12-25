@@ -6,17 +6,6 @@ import type { FormEvent, KeyboardEvent } from "react";
 type Quote = { priceCents:number; currency:"USD"; timelineDays:number; terms:string };
 type Proposal = { title:string; problem:string; scope:string; deliverables:string[]; reply:string; quote:Quote|null };
 type ChatMessage = { role:"user"|"assistant"; content:string };
-declare global {
-  interface Window {
-    turnstile?: {
-      render:(container:HTMLElement,options:Record<string,unknown>)=>string;
-      execute:(id:string)=>void;
-      reset:(id:string)=>void;
-      remove:(id:string)=>void;
-    };
-  }
-}
-
 const SITE_KEY=process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY||"";
 
 export default function ProposalFlow() {
@@ -76,13 +65,16 @@ export default function ProposalFlow() {
   }
 
   async function start(event:FormEvent<HTMLFormElement>) {
-    event.preventDefault();setSending(true);setError("");
+    event.preventDefault();
+    const website=(event.currentTarget.elements.namedItem("website") as HTMLInputElement|null)?.value||"";
+    setSending(true);setError("");
     try {
       const turnstileToken=await freshToken();
       if(!turnstileToken) throw new Error("Complete the security check and try again.");
       const response=await fetch("/api/proposals/start",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name.trim()||"Customer",email,message,turnstileToken,website})});
       const data=await response.json().catch(()=>null);
       if(!response.ok) throw new Error(data?.error||"Your request could not be sent.");
+      if(!data?.proposal || typeof data.proposal.reply!=="string") throw new Error("Your request could not be sent.");
       const p=data.proposal as Proposal;
       setProposal(p);setMessages([{role:"assistant",content:p.reply}]);setOpen(true);setEmailSent(data.emailSent===true);
       setMessage("");
