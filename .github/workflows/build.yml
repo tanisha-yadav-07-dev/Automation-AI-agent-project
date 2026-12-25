@@ -1,4 +1,4 @@
-name: Build and type-check
+name: Build, lint and type-check
 on:
   push:
     branches: ["main", "feat/**"]
@@ -19,6 +19,10 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=high
+      - name: Lint
+        run: npm run lint
       - name: Type-check
         run: npx tsc --noEmit
       - name: Production build
