@@ -26,7 +26,7 @@ export default function ProposalFlow() {
   const [chatError,setChatError]=useState("");
   const challenge=useRef<HTMLDivElement|null>(null);
   const widgetId=useRef<string|null>(null);
-  const resolveToken=useRef<((value:string)=>void)|null>(null);
+  const resolveToken=useRef<((value:string)=>void)|null>(null);\n  const startingRef=useRef(false);
 
   useEffect(()=>{
     if(!SITE_KEY || !challenge.current) return;
@@ -59,7 +59,7 @@ export default function ProposalFlow() {
     fetch("/api/proposals/state",{method:"GET",credentials:"same-origin",cache:"no-store"})
       .then(response=>response.ok?response.json():null)
       .then(data=>{
-        if(!active || !data?.active || !data.proposal || typeof data.proposal.title!=="string") return;
+        if(!active || startingRef.current || !data?.active || !data.proposal || typeof data.proposal.title!=="string") return;
         setProposal(data.proposal as Proposal);
         setMessages(Array.isArray(data.messages)?data.messages as ChatMessage[]:[]);
         setAccepted(data.accepted||null);
@@ -82,7 +82,7 @@ export default function ProposalFlow() {
   async function start(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const website=(event.currentTarget.elements.namedItem("website") as HTMLInputElement|null)?.value||"";
-    setSending(true);setError("");
+    startingRef.current=true;\n    setSending(true);setError("");
     try {
       const turnstileToken=await freshToken();
       if(!turnstileToken) throw new Error("Complete the security check and try again.");
@@ -99,7 +99,7 @@ export default function ProposalFlow() {
       setError(err instanceof Error?err.message:"Your request could not be sent. Please try again.");
       setToken("");
       if(widgetId.current) window.turnstile?.reset(widgetId.current);
-    } finally {setSending(false);}
+    } finally {startingRef.current=false;setSending(false);}
   }
 
   async function sendReply(event?:FormEvent<HTMLFormElement>) {
