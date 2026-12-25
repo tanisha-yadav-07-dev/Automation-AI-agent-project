@@ -9,7 +9,7 @@ export async function POST(request:Request) {
   if(!token) return json({error:"Your proposal session has expired. Please start again."},401);
   try {
     const owner=process.env.OWNER_EMAIL?.trim()||"";
-    const ownerEmail=/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(owner)?owner.toLowerCase():"";
+    const ownerEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner)?owner.toLowerCase():"";
     const agreement=await db("rpc/accept_workmate_proposal",{method:"POST",body:JSON.stringify({p_session_hash:hashSession(token),p_owner_email:ownerEmail})}) as Record<string,unknown>;
     if(!agreement || typeof agreement.id!=="string" || typeof agreement.customer_email!=="string") return json({error:"The agreement could not be confirmed."},409);
     const id=String(agreement.id);
