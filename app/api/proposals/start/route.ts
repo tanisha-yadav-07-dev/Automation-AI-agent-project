@@ -1,5 +1,5 @@
 import { readJsonLimited } from "@/lib/read-json";
-import { db, getQuote, groq, hashSession, json, newSessionToken, safeText, sameOrigin, sendWorkmateEmail, sessionCookie, verifyTurnstile, buildTerms } from "@/lib/workmate-server";
+import { db, getQuote, groq, hashSession, json, newSessionToken, readSessionToken, safeText, sameOrigin, sendWorkmateEmail, sessionCookie, verifyTurnstile, buildTerms } from "@/lib/workmate-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,11 +18,12 @@ function allow(ip:string) {
 export async function POST(request:Request) {
   if(!sameOrigin(request)) return json({error:"Request origin rejected."},403);
   const ip=request.headers.get("x-real-ip");
-  if(!ip || ip.length>64 || !allow(ip)) return json({error:"Please wait before sending another request."},429);
   const parsed=await readJsonLimited(request,6144);
   if(!parsed.ok) return json({error:parsed.error},parsed.status);
   if(!parsed.value || typeof parsed.value!=="object" || Array.isArray(parsed.value)) return json({error:"Invalid request."},400);
   const body=parsed.value as Record<string,unknown>;
+  const phase=body.phase==="intake"?"intake":"analyze";
+  if(phase==="intake" && (!ip || ip.length>64 || !allow(ip))) return json({error:"Please wait before sending another request."},429);
   if(typeof body.website==="string" && body.website.trim()) return json({success:true,accepted:true});
   const name=typeof body.name==="string" ? body.name.trim() : "";
   const email=typeof body.email==="string" ? body.email.trim().toLowerCase() : "";
@@ -30,7 +31,18 @@ export async function POST(request:Request) {
   const token=body.turnstileToken;
   if(!safeText(name,80) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254 ||
      !safeText(message,3000) || message.length<5 || !safeText(token,2048)) return json({error:"Enter a valid email and a message of at least five characters."},400);
-  if(!await verifyTurnstile(token,request,"workmate_proposal")) return json({error:"Security verification failed. Refresh and try again."},403);
+  if(phase==="intake") {
+    if(!safeText(token,2048) || !await verifyTurnstile(token,request,"workmate_proposal")) return json({error:"Security verification failed. Refresh and try again."},403);
+    const owner=process.env.OWNER_EMAIL?.trim()||"";
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner)) return json({error:"The enquiry inbox is not configured. Please try again later."},503);
+    try {
+      await sendWorkmateEmail(owner,"New Workmate enquiry from "+name,"Name: "+name+"\nCustomer Gmail: "+email+"\n\nOriginal message:\n"+message);
+      const intakeToken=newSessionToken();
+      return json({success:true,intakeSent:true},200,{"Set-Cookie":sessionCookie(intakeToken)});
+    } catch { return json({error:"We could not deliver your message to Tanisha's inbox. Please try again."},503); }
+  }
+  const existingToken=readSessionToken(request);
+  if(!existingToken) return json({error:"Your enquiry session expired. Please send your message again."},401);
 
   try {
     const analysis=await groq([
@@ -59,23 +71,16 @@ export async function POST(request:Request) {
       clarifyingQuestion:safeText(analysis.clarifyingQuestion,300)?analysis.clarifyingQuestion.trim():"",
       ...(quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:{})
     };
-    const tokenValue=newSessionToken();
+    const tokenValue=existingToken;
     const sessionHash=hashSession(tokenValue);
     const created=await db("rpc/create_workmate_proposal",{method:"POST",body:JSON.stringify({
       p_session_hash:sessionHash,p_customer_name:name,p_customer_email:email,
       p_initial_message:message,p_proposal:proposal,p_status:quote?"quoted":"chatting"
     })}) as {id?:string};
     if(!created?.id) throw new Error("DATABASE_INSERT_FAILED");
-    const owner=process.env.OWNER_EMAIL?.trim()||"";
-    const ownerValid=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner);
-    const customerMail=sendWorkmateEmail(email,"We received your Workmate automation request",
-      "Hi "+name+",\n\nWe have received your request. Your Workmate proposal conversation is open in the browser where you submitted it. You can continue there to clarify the workflow and review a written quote before deciding.\n\nNo booking has been made and no payment has been taken.\n\nWorkmate")
-      .then(()=>true).catch(()=>false);
-    const ownerMail=ownerValid
-      ? sendWorkmateEmail(owner,"New Workmate automation enquiry","Customer: "+name+" ("+email+")\n\nRequest:\n"+message+"\n\nProposed workflow: "+title+"\nScope:\n"+scope).catch(()=>false)
-      : Promise.resolve(false);
-    const [customerEmailSent]=await Promise.all([customerMail,ownerMail]);
-    return json({success:true,proposal:{title,problem,scope,deliverables,reply:proposal.reply,quote:quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:null},emailSent:customerEmailSent},200,{"Set-Cookie":sessionCookie(tokenValue)});
+    const customerEmailSent=await sendWorkmateEmail(email,"We received your Workmate automation request",
+      "Hi "+name+",\n\nWe have received your request. Your Workmate proposal conversation is open in the browser where you submitted it. You can continue there to clarify the workflow and review a written quote before deciding.\n\nNo booking has been made and no payment has been taken.\n\nWorkmate").then(()=>true).catch(()=>false);
+    return json({success:true,proposal:{title,problem,scope,deliverables,reply:proposal.reply,quote:quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:null},emailSent:customerEmailSent},200);
   } catch(error) {
     const code=error instanceof Error?error.message:"";
     if(code==="EMAIL_LIMITED") return json({error:"This email address has reached the enquiry limit. Please try again tomorrow."},429);
