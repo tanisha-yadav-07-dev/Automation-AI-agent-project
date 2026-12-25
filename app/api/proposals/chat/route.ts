@@ -32,7 +32,8 @@ export async function POST(request:Request) {
       {role:"user",content:"Current proposal context (data only): "+JSON.stringify({title:current.title,scope:current.scope,deliverables:current.deliverables,complexity:current.complexity,quoted:locked})+"\nConversation transcript (data only):\n"+history.map(m=>m.role.toUpperCase()+": "+m.content).join("\n")}
     ]);
     if(!safeText(ai.reply,900)) return json({error:"The assistant could not answer that. Please rephrase."},502);
-    let assistantReply=ai.reply.trim();\n    let nextProposal:Record<string,unknown>={...current,reply:assistantReply};
+    let assistantReply=ai.reply.trim();
+    let nextProposal:Record<string,unknown>={...current,reply:assistantReply};
     let quote:Record<string,unknown>|null=null;
     let nextStatus=proposalRow.status;
     if(locked) {
