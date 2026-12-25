@@ -1,0 +1,169 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, KeyboardEvent } from "react";
+
+type Quote = { priceCents:number; currency:"USD"; timelineDays:number; terms:string };
+type Proposal = { title:string; problem:string; scope:string; deliverables:string[]; reply:string; quote:Quote|null };
+type ChatMessage = { role:"user"|"assistant"; content:string };
+declare global {
+  interface Window {
+    turnstile?: {
+      render:(container:HTMLElement,options:Record<string,unknown>)=>string;
+      execute:(id:string)=>void;
+      reset:(id:string)=>void;
+      remove:(id:string)=>void;
+    };
+  }
+}
+
+const SITE_KEY=process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY||"";
+
+export default function ProposalFlow() {
+  const [name,setName]=useState("");
+  const [email,setEmail]=useState("");
+  const [message,setMessage]=useState("");
+  const [sending,setSending]=useState(false);
+  const [error,setError]=useState("");
+  const [token,setToken]=useState("");
+  const [open,setOpen]=useState(false);
+  const [messages,setMessages]=useState<ChatMessage[]>([]);
+  const [proposal,setProposal]=useState<Proposal|null>(null);
+  const [reply,setReply]=useState("");
+  const [chatBusy,setChatBusy]=useState(false);
+  const [acceptBusy,setAcceptBusy]=useState(false);
+  const [accepted,setAccepted]=useState<{id:string;project:string;priceCents:number;currency:string;timelineDays:number}|null>(null);
+  const [emailSent,setEmailSent]=useState(false);
+  const [chatError,setChatError]=useState("");
+  const challenge=useRef<HTMLDivElement|null>(null);
+  const widgetId=useRef<string|null>(null);
+  const resolveToken=useRef<((value:string)=>void)|null>(null);
+
+  useEffect(()=>{
+    if(!SITE_KEY || !challenge.current) return;
+    let disposed=false;
+    const render=()=>{
+      if(disposed || !window.turnstile || !challenge.current || widgetId.current) return;
+      widgetId.current=window.turnstile.render(challenge.current,{
+        sitekey:SITE_KEY,action:"workmate_proposal",execution:"execute",appearance:"interaction-only",
+        callback:(value:string)=>{setToken(value);const resolve=resolveToken.current;resolveToken.current=null;resolve?.(value);},
+        "expired-callback":()=>{setToken("");},
+        "error-callback":()=>{setToken("");setError("Security check could not load. Refresh the page and try again.");}
+      });
+    };
+    const existing=document.querySelector<HTMLScriptElement>('script[data-workmate-turnstile="true"]');
+    if(existing) {
+      if(window.turnstile) render();
+      else existing.addEventListener("load",render,{once:true});
+    } else {
+      const script=document.createElement("script");
+      script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      script.async=true;script.defer=true;script.dataset.workmateTurnstile="true";
+      script.addEventListener("load",render,{once:true});
+      document.head.appendChild(script);
+    }
+    return ()=>{disposed=true;if(widgetId.current && window.turnstile){window.turnstile.remove(widgetId.current);widgetId.current=null;}};
+  },[]);
+
+  async function freshToken() {
+    if(token) return token;
+    if(!widgetId.current || !window.turnstile) return "";
+    return await new Promise<string>(resolve=>{
+      resolveToken.current=resolve;
+      window.turnstile?.execute(widgetId.current!);
+      window.setTimeout(()=>{if(resolveToken.current===resolve){resolveToken.current=null;resolve("");}},12000);
+    });
+  }
+
+  async function start(event:FormEvent<HTMLFormElement>) {
+    event.preventDefault();setSending(true);setError("");
+    try {
+      const turnstileToken=await freshToken();
+      if(!turnstileToken) throw new Error("Complete the security check and try again.");
+      const response=await fetch("/api/proposals/start",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name.trim()||"Customer",email,message,turnstileToken,website:(event.currentTarget.elements.namedItem("website") as HTMLInputElement|null)?.value||""})});
+      const data=await response.json().catch(()=>null);
+      if(!response.ok) throw new Error(data?.error||"Your request could not be sent.");
+      const p=data.proposal as Proposal;
+      setProposal(p);setMessages([{role:"assistant",content:p.reply}]);setOpen(true);setEmailSent(data.emailSent===true);
+      setMessage("");
+      setToken("");
+      if(widgetId.current) window.turnstile?.reset(widgetId.current);
+    } catch(err) {
+      setError(err instanceof Error?err.message:"Your request could not be sent. Please try again.");
+      setToken("");
+      if(widgetId.current) window.turnstile?.reset(widgetId.current);
+    } finally {setSending(false);}
+  }
+
+  async function sendReply(event?:FormEvent<HTMLFormElement>) {
+    event?.preventDefault();
+    const text=reply.trim();
+    if(!text || chatBusy || accepted) return;
+    setChatBusy(true);setChatError("");setReply("");
+    const requestId=window.crypto.randomUUID();
+    setMessages(current=>[...current,{role:"user",content:text}]);
+    try {
+      const response=await fetch("/api/proposals/chat",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,requestId})});
+      const data=await response.json().catch(()=>null);
+      if(!response.ok) throw new Error(data?.error||"Your reply could not be sent.");
+      setMessages(current=>[...current,{role:"assistant",content:data.reply}]);
+      setProposal(current=>current?{...current,...data.proposal,quote:data.proposal?.quote||current.quote}:current);
+    } catch(err) {
+      setChatError(err instanceof Error?err.message:"Your reply could not be sent.");
+      setMessages(current=>current.slice(0,-1));
+      setReply(text);
+    } finally {setChatBusy(false);}
+  }
+
+  async function accept() {
+    if(!proposal?.quote || acceptBusy || accepted) return;
+    setAcceptBusy(true);setChatError("");
+    try {
+      const response=await fetch("/api/proposals/accept",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"});
+      const data=await response.json().catch(()=>null);
+      if(!response.ok) throw new Error(data?.error||"The agreement could not be confirmed.");
+      setAccepted(data.agreement);setEmailSent(data.emailSent===true);
+      setMessages(current=>[...current,{role:"assistant",content:"Your agreement is recorded. The project is now booked for provider confirmation. No payment has been taken. We will confirm the start date and any required access by email."}]);
+    } catch(err) {
+      setChatError(err instanceof Error?err.message:"The agreement could not be confirmed.");
+    } finally {setAcceptBusy(false);}
+  }
+
+  function onChatKey(event:KeyboardEvent<HTMLTextAreaElement>) {
+    if(event.key==="Enter" && !event.shiftKey) {event.preventDefault();void sendReply();}
+  }
+
+  return (
+    <div className="proposal-flow">
+      <p>Tell me what is taking too much time in your business. Workmate will map the workflow, ask any important follow-up questions, then prepare a fixed-scope quote for your approval.</p>
+      <form className="contact-form proposal-intake" onSubmit={start}>
+        <label>Your name <span>(optional)</span><input maxLength={80} autoComplete="name" value={name} onChange={e=>setName(e.target.value)} /></label>
+        <label>Your Gmail address<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} /></label>
+        <label>What would you like to automate?<textarea required minLength={5} maxLength={3000} rows={4} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Example: When a customer emails a repair request, capture the details, check our team's availability and prepare a job for approval." /></label>
+        <div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+        <div className="proposal-security"><div ref={challenge} aria-label="Cloudflare security verification" />{!SITE_KEY?<span>Security verification is not configured. Please try again later.</span>:null}</div>
+        <button className="primary-button" type="submit" disabled={sending||!SITE_KEY}>{sending?"Reading your request…":"Send and build my proposal"} <span aria-hidden="true">→</span></button>
+        {error?<p className="contact-feedback error" role="alert">{error}</p>:null}
+        <small className="proposal-privacy">Your message is used to prepare this proposal. Do not include passwords, payment details or confidential customer records.</small>
+      </form>
+
+      {proposal && !open?<button className="proposal-reopen" type="button" onClick={()=>setOpen(true)}>Continue your Workmate proposal →</button>:null}
+
+      {open && proposal?<div className="proposal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
+        <section className="proposal-dialog" role="dialog" aria-modal="true" aria-labelledby="proposal-title">
+          <header className="proposal-dialog-header"><div><span className="eyebrow">WORKMATE PROJECT ASSISTANT</span><h2 id="proposal-title">Let’s shape your automation.</h2><p>{accepted?"Agreement recorded":proposal.quote?"Your quote is ready to review":"A few details before we price it"}</p></div><button type="button" className="proposal-close" aria-label="Close proposal" onClick={()=>setOpen(false)}>×</button></header>
+          <div className="proposal-dialog-body">
+            <div className="proposal-summary"><span className="detail-label">RECOMMENDED AUTOMATION</span><h3>{proposal.title}</h3><p>{proposal.problem}</p><div className="proposal-scope"><strong>What it will do</strong><p>{proposal.scope}</p><ul>{proposal.deliverables.map((item,i)=><li key={i}>{item}</li>)}</ul></div></div>
+            <div className="proposal-chat" aria-live="polite">{messages.map((item,i)=><div className={"proposal-message "+item.role} key={i}><span>{item.role==="assistant"?"WORKMATE":"YOU"}</span><p>{item.content}</p></div>)}{chatBusy?<div className="proposal-message assistant"><span>WORKMATE</span><p>Reviewing your reply…</p></div>:null}</div>
+            {!accepted?<form className="proposal-chat-form" onSubmit={sendReply}><textarea rows={2} maxLength={1500} value={reply} onChange={e=>setReply(e.target.value)} onKeyDown={onChatKey} placeholder="Ask a question or add a detail…" /><button className="primary-button" type="submit" disabled={chatBusy||!reply.trim()}>Send reply →</button></form>:null}
+            {proposal.quote?<div className="proposal-quote"><span className="detail-label">FIXED-SCOPE PROJECT QUOTE</span><div className="proposal-price"><strong>USD {(proposal.quote.priceCents/100).toLocaleString("en-US")}</strong><span>one-time build fee</span></div><p>Estimated delivery: <strong>{proposal.quote.timelineDays} days</strong> after requirements and access are ready and the start is confirmed.</p><div className="proposal-agreement"><h3>Project service agreement</h3><pre>{proposal.quote.terms}</pre><label className="proposal-accept-check"><input type="checkbox" checked={accepted!==null} readOnly /> I have reviewed the project scope, deliverables, fee and terms.</label><button className="primary-button proposal-accept-button" type="button" onClick={accept} disabled={acceptBusy||!!accepted}>{accepted?"Agreement accepted":acceptBusy?"Recording agreement…":"I agree — start this automation"}</button><small>Acceptance records your agreement and requests a start-date confirmation. No payment is taken by this button.</small></div></div>:null}
+            {accepted?<div className="proposal-booking-confirmed"><strong>Booking recorded</strong><p>Reference: {accepted.id}</p><p>{emailSent?"Confirmation email sent.":"Your booking is saved, but email delivery needs attention. Workmate will retry when you reopen the agreement."}</p></div>:null}
+            {chatError?<p className="contact-feedback error" role="alert">{chatError}</p>:null}
+            {emailSent && !accepted?<p className="proposal-email-note">A receipt has also been sent to your email address.</p>:null}
+          </div>
+          <footer className="proposal-dialog-footer"><span>Secure proposal session · Expires after 24 hours</span><button type="button" onClick={()=>setOpen(false)}>Close</button></footer>
+        </section>
+      </div>:null}
+    </div>
+  );
+}
