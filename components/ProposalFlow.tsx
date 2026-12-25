@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
 type Quote = { priceCents:number; currency:"USD"; timelineDays:number; terms:string };
-type Proposal = { title:string; problem:string; scope:string; deliverables:string[]; reply:string; quote:Quote|null };
+type Proposal = { title:string; problem:string; scope:string; deliverables:string[]; reply:string; requestType?:"personal"|"demo"|"build"; quote:Quote|null };
 type ChatMessage = { role:"user"|"assistant"; content:string };
 const SITE_KEY=process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY||"";
 
@@ -149,7 +149,7 @@ export default function ProposalFlow() {
     if(!proposal?.quote || acceptBusy || agreementText.trim().toLowerCase()!=="i agree") return;
     setAcceptBusy(true);setChatError("");
     try {
-      const response=await fetch("/api/proposals/accept",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"});
+      const response=await fetch("/api/proposals/accept",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({agreementText:"I agree"})});
       const data=await response.json().catch(()=>null);
       if(!response.ok) throw new Error(data?.error||"The agreement could not be confirmed.");
       setAccepted(data.agreement);setEmailSent(data.emailSent===true);
@@ -172,7 +172,7 @@ export default function ProposalFlow() {
         <label>What would you like to automate?<textarea required minLength={5} maxLength={3000} rows={4} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Example: When a customer emails a repair request, capture the details, check our team's availability and prepare a job for approval." /></label>
         <div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
         <div className="proposal-security"><div ref={challenge} aria-label="Cloudflare security verification" />{!SITE_KEY?<span>Security verification is not configured. Please try again later.</span>:null}</div>
-        <button className="primary-button" type="submit" disabled={sending||!SITE_KEY}>{sending?"Reading your request…":"Send and build my proposal"} <span aria-hidden="true">→</span></button>
+        <button className="primary-button" type="submit" disabled={sending||!SITE_KEY}>{sending?"Sending your message…":"Send message"} <span aria-hidden="true">→</span></button>
         {error?<p className="contact-feedback error" role="alert">{error}</p>:null}
         <small className="proposal-privacy">Your message is used to prepare this proposal. Do not include passwords, payment details or confidential customer records.</small>
       </form>
