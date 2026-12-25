@@ -2,6 +2,7 @@ import { db, hashSession, json, readSessionToken, sameOrigin, sendWorkmateEmail 
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(request:Request) {
   if(!sameOrigin(request)) return json({error:"Request origin rejected."},403);
