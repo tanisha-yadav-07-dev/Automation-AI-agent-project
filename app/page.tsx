@@ -1,7 +1,4 @@
-"use client";
-
-import { useState } from "react";
-import type { FormEvent } from "react";
+import ProposalFlow from "@/components/ProposalFlow";
 
 const automations = [
   {
