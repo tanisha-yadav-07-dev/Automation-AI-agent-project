@@ -24,7 +24,7 @@ export async function POST(request:Request) {
   let emailSent=true;
   try {
     const id=String(agreement.id);
-    const params=new URLSearchParams({select:"id,recipient,email_type,attempts",agreement_id:"eq."+id,status:"eq.pending",order:"created_at.asc",limit:"4"});
+    const params=new URLSearchParams({select:"id,recipient,email_type,attempts,status",agreement_id:"eq."+id,order:"created_at.asc",limit:"4"});
     const outbox=await db("workmate_email_outbox?"+params.toString()) as {id:string;recipient:string;email_type:string;attempts:number}[];
     if(!outbox || outbox.length===0) emailSent=false;
     const results=await Promise.all((outbox||[]).map(async item=>{
@@ -45,7 +45,7 @@ export async function POST(request:Request) {
         return false;
       }
     }));
-    emailSent=emailSent && results.length>0 && results.every(Boolean);
+    emailSent=results.length>0 && results.every(Boolean);
   } catch {
     // Booking has already committed in the database. Never report it as rejected
     // merely because email delivery or outbox inspection failed.
