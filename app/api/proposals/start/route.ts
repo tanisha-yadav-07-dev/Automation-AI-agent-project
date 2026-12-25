@@ -3,6 +3,7 @@ import { db, getQuote, groq, hashSession, json, newSessionToken, safeText, sameO
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const buckets = new Map<string,{count:number;reset:number}>();
 function allow(ip:string) {
