@@ -80,7 +80,7 @@ export default function ProposalFlow() {
     try {
       const turnstileToken=await freshToken();
       if(!turnstileToken) throw new Error("Complete the security check and try again.");
-      const response=await fetch("/api/proposals/start",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name.trim()||"Customer",email,message,turnstileToken,website:(event.currentTarget.elements.namedItem("website") as HTMLInputElement|null)?.value||""})});
+      const response=await fetch("/api/proposals/start",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:name.trim()||"Customer",email,message,turnstileToken,website})});
       const data=await response.json().catch(()=>null);
       if(!response.ok) throw new Error(data?.error||"Your request could not be sent.");
       const p=data.proposal as Proposal;
@@ -116,7 +116,7 @@ export default function ProposalFlow() {
   }
 
   async function accept() {
-    if(!proposal?.quote || acceptBusy || accepted) return;
+    if(!proposal?.quote || acceptBusy) return;
     setAcceptBusy(true);setChatError("");
     try {
       const response=await fetch("/api/proposals/accept",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"});
@@ -156,7 +156,7 @@ export default function ProposalFlow() {
             <div className="proposal-summary"><span className="detail-label">RECOMMENDED AUTOMATION</span><h3>{proposal.title}</h3><p>{proposal.problem}</p><div className="proposal-scope"><strong>What it will do</strong><p>{proposal.scope}</p><ul>{proposal.deliverables.map((item,i)=><li key={i}>{item}</li>)}</ul></div></div>
             <div className="proposal-chat" aria-live="polite">{messages.map((item,i)=><div className={"proposal-message "+item.role} key={i}><span>{item.role==="assistant"?"WORKMATE":"YOU"}</span><p>{item.content}</p></div>)}{chatBusy?<div className="proposal-message assistant"><span>WORKMATE</span><p>Reviewing your reply…</p></div>:null}</div>
             {!accepted?<form className="proposal-chat-form" onSubmit={sendReply}><textarea rows={2} maxLength={1500} value={reply} onChange={e=>setReply(e.target.value)} onKeyDown={onChatKey} placeholder="Ask a question or add a detail…" /><button className="primary-button" type="submit" disabled={chatBusy||!reply.trim()}>Send reply →</button></form>:null}
-            {proposal.quote?<div className="proposal-quote"><span className="detail-label">FIXED-SCOPE PROJECT QUOTE</span><div className="proposal-price"><strong>USD {(proposal.quote.priceCents/100).toLocaleString("en-US")}</strong><span>one-time build fee</span></div><p>Estimated delivery: <strong>{proposal.quote.timelineDays} days</strong> after requirements and access are ready and the start is confirmed.</p><div className="proposal-agreement"><h3>Project service agreement</h3><pre>{proposal.quote.terms}</pre><label className="proposal-accept-check"><input type="checkbox" checked={accepted!==null} readOnly /> I have reviewed the project scope, deliverables, fee and terms.</label><button className="primary-button proposal-accept-button" type="button" onClick={accept} disabled={acceptBusy||!!accepted}>{accepted?"Agreement accepted":acceptBusy?"Recording agreement…":"I agree — start this automation"}</button><small>Acceptance records your agreement and requests a start-date confirmation. No payment is taken by this button.</small></div></div>:null}
+            {proposal.quote?<div className="proposal-quote"><span className="detail-label">FIXED-SCOPE PROJECT QUOTE</span><div className="proposal-price"><strong>USD {(proposal.quote.priceCents/100).toLocaleString("en-US")}</strong><span>one-time build fee</span></div><p>Estimated delivery: <strong>{proposal.quote.timelineDays} days</strong> after requirements and access are ready and the start is confirmed.</p><div className="proposal-agreement"><h3>Project service agreement</h3><pre>{proposal.quote.terms}</pre><button className="primary-button proposal-accept-button" type="button" onClick={accept} disabled={acceptBusy}>{accepted?"Retry confirmation email":acceptBusy?"Recording agreement…":"I agree — start this automation"}</button><small>Acceptance records your agreement and requests a start-date confirmation. No payment is taken by this button.</small></div></div>:null}
             {accepted?<div className="proposal-booking-confirmed"><strong>Booking recorded</strong><p>Reference: {accepted.id}</p><p>{emailSent?"Confirmation email sent.":"Your booking is saved, but email delivery needs attention. Workmate will retry when you reopen the agreement."}</p></div>:null}
             {chatError?<p className="contact-feedback error" role="alert">{chatError}</p>:null}
             {emailSent && !accepted?<p className="proposal-email-note">A receipt has also been sent to your email address.</p>:null}
