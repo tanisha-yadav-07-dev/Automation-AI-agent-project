@@ -131,7 +131,7 @@ export default function Home() {
             <div className="automation-bottom"><p><strong>Try the sample workflow</strong>Review three supplier bills and see which are ready to pay or need attention.</p><a className="outline-button" href="/automations/04">See how it works <Arrow /></a></div>
           </article>
           <article className="automation-card">
-            <div className="automation-card-top"><span className="automation-number">05</span><span className="automation-tag">JOB &amp; QUOTE HANDOFF</span></div>
+            <div className="automation-card-top"><span className="automation-number">05</span><span className="automation-tag automation-tag-featured">FEATURED · CONNECTED WORKFLOW</span></div>
             <h3>Email-to-job &amp; materials dispatcher</h3>
             <div className="automation-details">
               <div><span className="detail-label">WHAT IT DOES</span><p>Turns an approved job email into a job record, checks stock, suggests a suitable technician slot and prepares a supplier order and deposit invoice for approval.</p></div>
@@ -198,9 +198,9 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="closing-strip">
+      <section className="closing-strip" id="contact">
         <div><span className="eyebrow">YOUR BUSINESS, YOUR APPROVAL</span><h2>Automate the busywork.<br /><em>Keep the decisions.</em></h2></div>
-        <div className="closing-contact"><p>Want a demo automation for your business workflow? Send me a message.</p><form className="contact-form" onSubmit={sendContact}><label>Your name<input required maxLength={80} autoComplete="name" value={contact.name} onChange={e=>setContact(v=>({...v,name:e.target.value}))} /></label><label>Your email<input required type="email" maxLength={254} autoComplete="email" value={contact.email} onChange={e=>setContact(v=>({...v,email:e.target.value}))} /></label><label>Message<textarea required maxLength={3000} rows={4} value={contact.message} onChange={e=>setContact(v=>({...v,message:e.target.value}))} /></label><div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div><button className="primary-button" type="submit" disabled={contactStatus==="sending"}>{contactStatus==="sending"?"Sending…":"Send message"} <Arrow /></button>{contactStatus==="sent"?<p className="contact-feedback" role="status">Message sent. I’ll reply by email.</p>:null}{contactStatus==="error"?<p className="contact-feedback error" role="alert">{contactError}</p>:null}</form></div>
+        <div className="closing-contact"><p>Want a demo automation for your business workflow? Send me a message.</p><form className="contact-form" onSubmit={sendContact}><label>Your name<input required maxLength={80} autoComplete="name" value={contact.name} onChange={e=>setContact(v=>({...v,name:e.target.value}))} /></label><label>Your Gmail address<input required type="email" maxLength={254} autoComplete="email" value={contact.email} onChange={e=>setContact(v=>({...v,email:e.target.value}))} /></label><label>Message<textarea required maxLength={3000} rows={4} value={contact.message} onChange={e=>setContact(v=>({...v,message:e.target.value}))} /></label><div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div><button className="primary-button" type="submit" disabled={contactStatus==="sending"}>{contactStatus==="sending"?"Sending…":"Send message"} <Arrow /></button>{contactStatus==="sent"?<p className="contact-feedback" role="status">Message sent. I’ll reply by email.</p>:null}{contactStatus==="error"?<p className="contact-feedback error" role="alert">{contactError}</p>:null}</form></div>
       </section>
 
       <footer className="footer"><span>WORKMATE</span><span>Sample mode · No live integrations</span></footer>
