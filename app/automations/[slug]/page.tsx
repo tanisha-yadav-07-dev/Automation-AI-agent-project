@@ -274,7 +274,7 @@ export default function AutomationTestPage() {
       <p className="lead-demo-boundary">Demo only: AI extracts the message and drafts a reply. It does not check a live calendar, create a booking or send a message.</p>
     </section> : null}
 
-    {number !== "01" && number !== "02" && number !== "03" ? <>
+    {number !== "01" && number !== "02" && number !== "03" && number !== "04" && number !== "05" && number !== "06" ? <>
 
     <section className="live-workspace" aria-label="Interactive automation workspace">
       <div className="workspace-heading"><div><span className="eyebrow">EDIT INPUT · WATCH OUTPUT</span><h2>Live workflow workspace</h2></div><span className="sample-status"><i/> SAMPLE DATA ONLY</span></div>
