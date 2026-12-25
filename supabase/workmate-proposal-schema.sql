@@ -49,6 +49,12 @@ create table if not exists public.workmate_agreements (
   created_at timestamptz not null default now()
 );
 
+-- Keep existing installations compatible with zero-cost demo agreements.
+alter table public.workmate_agreements drop constraint if exists workmate_agreements_price_cents_check;
+alter table public.workmate_agreements add constraint workmate_agreements_price_cents_check check (price_cents >= 0);
+alter table public.workmate_agreements drop constraint if exists workmate_agreements_timeline_days_check;
+alter table public.workmate_agreements add constraint workmate_agreements_timeline_days_check check (timeline_days between 5 and 14);
+
 create table if not exists public.workmate_email_outbox (
   id uuid primary key default gen_random_uuid(),
   agreement_id uuid not null references public.workmate_agreements(id) on delete cascade,
