@@ -61,6 +61,9 @@ create table if not exists public.workmate_email_outbox (
   unique (agreement_id, recipient, email_type)
 );
 alter table public.workmate_email_outbox add column if not exists claimed_at timestamptz;
+alter table public.workmate_email_outbox drop constraint if exists workmate_email_outbox_status_check;
+alter table public.workmate_email_outbox add constraint workmate_email_outbox_status_check
+  check (status in ('pending','sending','sent'));
 
 alter table public.workmate_proposals enable row level security;
 alter table public.workmate_messages enable row level security;
