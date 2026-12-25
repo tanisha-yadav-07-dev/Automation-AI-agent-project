@@ -26,7 +26,8 @@ export default function ProposalFlow() {
   const [chatError,setChatError]=useState("");
   const challenge=useRef<HTMLDivElement|null>(null);
   const widgetId=useRef<string|null>(null);
-  const resolveToken=useRef<((value:string)=>void)|null>(null);\n  const startingRef=useRef(false);
+  const resolveToken=useRef<((value:string)=>void)|null>(null);
+  const startingRef=useRef(false);
 
   useEffect(()=>{
     if(!SITE_KEY || !challenge.current) return;
@@ -82,7 +83,8 @@ export default function ProposalFlow() {
   async function start(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const website=(event.currentTarget.elements.namedItem("website") as HTMLInputElement|null)?.value||"";
-    startingRef.current=true;\n    setSending(true);setError("");
+    startingRef.current=true;
+    setSending(true);setError("");
     try {
       const turnstileToken=await freshToken();
       if(!turnstileToken) throw new Error("Complete the security check and try again.");
