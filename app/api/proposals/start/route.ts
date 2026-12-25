@@ -58,16 +58,11 @@ export async function POST(request:Request) {
     };
     const tokenValue=newSessionToken();
     const sessionHash=hashSession(tokenValue);
-    const rows=await db("workmate_proposals",{method:"POST",headers:{"Prefer":"return=representation"},body:JSON.stringify({
-      session_hash:sessionHash,customer_name:name,customer_email:email,initial_message:message,
-      proposal,status:quote?"quoted":"chatting",message_count:1
-    })}) as {id:string}[];
-    const row=rows?.[0];
-    if(!row?.id) throw new Error("DATABASE_INSERT_FAILED");
-    await db("workmate_messages",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify([
-      {proposal_id:row.id,role:"user",content:message},
-      {proposal_id:row.id,role:"assistant",content:proposal.reply}
-    ])});
+    const created=await db("rpc/create_workmate_proposal",{method:"POST",body:JSON.stringify({
+      p_session_hash:sessionHash,p_customer_name:name,p_customer_email:email,
+      p_initial_message:message,p_proposal:proposal,p_status:quote?"quoted":"chatting"
+    })}) as {id?:string};
+    if(!created?.id) throw new Error("DATABASE_INSERT_FAILED");
     const owner=process.env.OWNER_EMAIL?.trim();
     let customerEmailSent=false;
     try {
