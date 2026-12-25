@@ -126,7 +126,7 @@ export function buildTerms(title: string, scope: string, priceDollars: number, d
     "The provider will not access production accounts, send customer communications, move funds or make irreversible changes without separately agreed authorization.",
     "Customer approval records acceptance of this proposed scope and fee and requests that the provider contact the customer to schedule commencement. It is not a payment authorization.",
     "Either party may request clarification before work begins. Any refund, cancellation, liability and governing-law terms must be agreed separately in writing before commencement."
-  ].join("\\n\\n");
+  ].join("\n\n");
 }
 
 export async function sendWorkmateEmail(to: string, subject: string, textBody: string) {
@@ -137,7 +137,7 @@ export async function sendWorkmateEmail(to: string, subject: string, textBody: s
   const from = process.env.SMTP_FROM || user;
   if (!user || !pass || !from || !Number.isInteger(port) || port < 1 || port > 65535) throw new Error("EMAIL_NOT_CONFIGURED");
   const transporter = nodemailer.createTransport({
-    host, port, secure: port === 465, auth: { user, pass: pass.replace(/\\s/g, "") },
+    host, port, secure: port === 465, auth: { user, pass: pass.replace(/\s/g, "") },
     connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000
   });
   try {
