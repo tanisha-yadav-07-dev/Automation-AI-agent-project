@@ -179,7 +179,7 @@ export default function Home() {
         <div className="closing-contact"><ProposalFlow /></div>
       </section>
 
-      <footer className="footer"><span>WORKMATE</span><span>Sample mode · No live integrations</span></footer>
+      <footer className="footer"><span>WORKMATE</span><span>Proposal assistant · Provider-confirmed project start</span></footer>
     </main>
   );
 }
