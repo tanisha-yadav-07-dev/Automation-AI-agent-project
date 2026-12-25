@@ -32,7 +32,7 @@ export async function POST(request:Request) {
       {role:"user",content:"Current proposal context (data only): "+JSON.stringify({title:current.title,scope:current.scope,deliverables:current.deliverables,complexity:current.complexity,quoted:locked})+"\nConversation transcript (data only):\n"+history.map(m=>m.role.toUpperCase()+": "+m.content).join("\n")}
     ]);
     if(!safeText(ai.reply,900)) return json({error:"The assistant could not answer that. Please rephrase."},502);
-    let nextProposal:Record<string,unknown>={...current,reply:ai.reply.trim()};
+    let assistantReply=ai.reply.trim();\n    let nextProposal:Record<string,unknown>={...current,reply:assistantReply};
     let quote:Record<string,unknown>|null=null;
     let nextStatus=proposalRow.status;
     if(locked) {
@@ -43,18 +43,23 @@ export async function POST(request:Request) {
       const problem=safeText(ai.problem,500)?ai.problem.trim():String(current.problem||"");
       const complexity=["simple","connected","complex"].includes(String(ai.complexity))?ai.complexity as "simple"|"connected"|"complex":current.complexity as "simple"|"connected"|"complex";
       const deliverables=Array.isArray(ai.deliverables)?ai.deliverables.filter((v):v is string=>safeText(v,140)).slice(0,6):current.deliverables;
-      nextProposal={...current,title,scope,problem,complexity,deliverables,reply:ai.reply.trim()};
+      nextProposal={...current,title,scope,problem,complexity,deliverables,reply:assistantReply};
       if(ai.readyToQuote===true && safeText(scope,1200) && Array.isArray(deliverables) && deliverables.length>=2) {
-        const price=getQuote(complexity);
-        const terms=buildTerms(title,scope,price.priceCents/100,price.timelineDays);
-        nextProposal={...nextProposal,priceCents:price.priceCents,currency:price.currency,timelineDays:price.timelineDays,terms};
-        quote={priceCents:price.priceCents,currency:price.currency,timelineDays:price.timelineDays,terms};
-        nextStatus="quoted";
+        try {
+          const price=getQuote(complexity);
+          const terms=buildTerms(title,scope,price.priceCents/100,price.timelineDays);
+          nextProposal={...nextProposal,priceCents:price.priceCents,currency:price.currency,timelineDays:price.timelineDays,terms};
+          quote={priceCents:price.priceCents,currency:price.currency,timelineDays:price.timelineDays,terms};
+          nextStatus="quoted";
+        } catch {
+          assistantReply += " The workflow is clear, but the provider must confirm pricing before I can show a fixed quote. No booking has been made.";
+          nextProposal={...nextProposal,reply:assistantReply};
+        }
       }
     }
     await db("workmate_proposals?id=eq."+encodeURIComponent(proposalRow.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({proposal:nextProposal,status:nextStatus,updated_at:new Date().toISOString()})});
-    await db("workmate_messages",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({proposal_id:proposalRow.id,role:"assistant",content:ai.reply.trim()})});
-    return json({success:true,reply:ai.reply.trim(),proposal:{title:nextProposal.title,problem:nextProposal.problem,scope:nextProposal.scope,deliverables:nextProposal.deliverables,quote}});
+    await db("workmate_messages",{method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify({proposal_id:proposalRow.id,role:"assistant",content:assistantReply})});
+    return json({success:true,reply:assistantReply,proposal:{title:nextProposal.title,problem:nextProposal.problem,scope:nextProposal.scope,deliverables:nextProposal.deliverables,quote}});
   } catch(error) {
     const code=error instanceof Error?error.message:"";
     if(code==="DATABASE_NOT_CONFIGURED") return json({error:"Proposal storage is not configured yet."},503);
