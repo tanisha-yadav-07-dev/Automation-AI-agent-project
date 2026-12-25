@@ -14,21 +14,23 @@ A security-first proof-of-work project demonstrating receivables follow-up, purc
 - Metrics, findings, suggested next steps and execution traces returned by the backend.
 
 ## Demo boundary
-This release uses fixed sample data and a fixed demonstration date of 23 December 2026. It does not connect to accounting, banking, email, WhatsApp, CRM or calendar providers. It does not send reminders, approve invoices, initiate payments or modify records. The communication feature generates text drafts only. All sample results are illustrative, not real business outcomes.
+The six dashboard workflow examples still use fixed sample records and do not connect to customers' accounting, banking, CRM, calendar or job systems. Their results are illustrative. The homepage proposal flow is a separate customer-intake feature: once its Supabase schema and server environment variables are configured, it can store a real enquiry, use Groq to draft a scoped proposal, send transactional email through SMTP, and record an explicitly accepted project agreement. It does not collect payment or start production work automatically.
 
 ## Architecture
 - Next.js App Router for UI and server-side API routes.
 - POST /api/operations/run: allowlisted deterministic workflow execution.
 - POST /api/operations/draft: validated, tone-specific communication draft generation.
-- POST /api/automation/lead: optional Groq-powered extraction of a customer message into structured lead fields. The model key is read only on the server.
-- The other workflow testers use local sample data and deterministic rules; they do not call an LLM or external business system.
+- POST /api/automation/lead: Turnstile-protected Groq extraction for the Automation 01 demonstration.
+- POST /api/proposals/start: Turnstile-protected enquiry intake, proposal analysis and initial email acknowledgement.
+- POST /api/proposals/chat: cookie-bound follow-up chat with bounded conversation history.
+- POST /api/proposals/accept: atomic agreement acceptance plus retryable confirmation-email outbox.
+- The dashboard workflow testers use local sample data and deterministic rules; they do not call an LLM or external business system.
 
-## Homepage contact delivery
-- The homepage contact form submits to `POST /api/contact`; it does not open Gmail, Outlook or a mail app.
-- Delivery uses Gmail SMTP directly through Nodemailer. No Resend account or browser-side mail credentials are used.
-- Configure `GMAIL_USER=automate.with.tanisha@gmail.com` and `GMAIL_APP_PASSWORD` in Vercel Environment Variables. `GMAIL_APP_PASSWORD` must be a Google App Password generated for an account with 2-Step Verification enabled; never use your normal Gmail password.
-- Keep both variables server-only (never prefix them with `NEXT_PUBLIC_`) and redeploy after setting them. Until configured, the form returns a generic unavailable message and does not claim delivery.
-- The endpoint validates same-origin requests, bounds request size and fields, uses a honeypot, limits requests per IP in process memory, fixes the recipient to the site owner, and never returns SMTP errors or credentials. The in-memory limiter is best-effort only on serverless instances; add a shared durable rate limiter and server-verified challenge before promoting this public form for high-volume use.
+## Transactional email
+- Workmate uses Nodemailer with Gmail SMTP. No Resend account or browser-side mail credentials are used.
+- Configure server-only `SMTP_USER`, `SMTP_PASS`, and `SMTP_FROM`. `SMTP_HOST` defaults to `smtp.gmail.com`; `SMTP_PORT` defaults to `465` (SSL) and also supports `587` (STARTTLS). The existing `GMAIL_USER` and `GMAIL_APP_PASSWORD` names are accepted as fallbacks.
+- The Gmail password must be a Google App Password generated for an account with 2-Step Verification enabled; never use a normal Gmail password. Keep every password and SMTP credential out of `NEXT_PUBLIC_*` variables.
+- The proposal intake sends an acknowledgement to the customer and a best-effort notification to `OWNER_EMAIL`. Agreement acceptance uses the database outbox; failed confirmation emails remain pending and can be retried from the proposal popup.
 
 ## Local development
 Node.js 20.9+: npm install, then npm run dev. Open http://localhost:3000.
@@ -48,11 +50,11 @@ Node.js 20.9+: npm install, then npm run dev. Open http://localhost:3000.
 - The lead message is sent to Groq for processing when the first tester is run. Do not enter real customer personal or confidential data in this public demo.
 - Cache-Control: no-store on dynamic responses; bounded request sizes and a 15-second upstream timeout on the Groq route.
 - Same-origin request check and best-effort per-instance throttling on the Groq route. The in-memory limiter is not durable or distributed and must not be treated as production abuse protection.
-- No external business side effects; financial and communication actions remain draft/review only.
+- Dashboard sample workflows do not trigger external business side effects. Proposal acceptance records a scope and fee but does not charge a card, access production systems or start a workflow.
 - Existing Next.js security headers remain enabled.
 
-## Production work still required
-Before real data or providers: authenticated users, tenant-scoped authorization, persistent database with row-level security, durable job orchestration, webhook signature verification and replay protection, idempotency, encrypted OAuth/API credential storage, provider-specific scopes, delivery receipts, opt-out/suppression handling, audit retention, operational rate limiting, monitoring, backup/recovery and security testing. In-memory rate limiting is not a production control for serverless deployments. Current sample endpoints are intentionally read-only and do not accept real business records. The Groq lead endpoint is a public demo endpoint; before production, add a durable shared rate limiter and abuse challenge (for example, server-verified Turnstile), authentication/tenant authorization as appropriate, and a documented data-processing/privacy policy.
+## Production readiness
+The proposal feature is not production-ready until the Supabase schema is successfully applied and verified, the required Vercel environment variables are configured, the GitHub build/type-check passes, and a live end-to-end test confirms storage and email delivery. Before scaling, add a managed distributed IP rate limiter or Cloudflare WAF rule, a scheduled retention/deletion policy for customer enquiries, an owner-only interface to review agreements, monitoring and backup/recovery. The dashboard workflow examples remain sample-only. The agreement records scope and fee; it is not a substitute for provider legal identity, jurisdiction-specific legal review, a payment process or a separately confirmed start date.
 
 ## Workmate proposal and agreement flow
 - The homepage enquiry form opens a centered proposal conversation after a customer submits their email and workflow request. Follow-up messages are handled by the server-side Groq route; the browser never receives the Groq key.
