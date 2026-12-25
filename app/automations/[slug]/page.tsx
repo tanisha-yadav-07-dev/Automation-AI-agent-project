@@ -5,6 +5,23 @@ import Script from "next/script";
 import { useParams } from "next/navigation";
 import WorkflowExplainer from "@/components/WorkflowExplainer";
 
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (container: string | HTMLElement, options: {
+        sitekey: string;
+        size: "invisible";
+        action: string;
+        callback: (token: string) => void;
+        "error-callback"?: () => void;
+        "expired-callback"?: () => void;
+      }) => string;
+      execute: (widgetId: string) => void;
+      reset: (widgetId: string) => void;
+    };
+  }
+}
+
 type Tab = { title: string; eyebrow: string; lines: string[] };
 type Demo = { title: string; description: string; benefit: string; prompt: string; approval: string };
 type LeadAIResult = { name:string; phone:string; service:string; address:string; urgency:string; requestedTime:string; bookingIntent:"new_request"|"says_already_booked"|"asks_to_book"|"unclear"; missing:string[]; reply:string };
@@ -44,6 +61,8 @@ export default function AutomationTestPage() {
   const [aiLead, setAiLead] = useState<LeadAIResult | null>(null);
   const [aiLeadState, setAiLeadState] = useState<"idle"|"loading"|"ready"|"error">("idle");
   const [aiLeadError, setAiLeadError] = useState("");
+  const currentMessage = useRef(message);
+  currentMessage.current = message;
   const turnstileWidgetId = useRef<string | null>(null);
   const pendingLeadRun = useRef(false);
 
@@ -143,7 +162,7 @@ export default function AutomationTestPage() {
       const response = await fetch("/api/automation/lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, turnstileToken: token })
+        body: JSON.stringify({ message: currentMessage.current, turnstileToken: token })
       });
       const data = await response.json();
       if (!response.ok) throw new Error("Protected AI request rejected");
