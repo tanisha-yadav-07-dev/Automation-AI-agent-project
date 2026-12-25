@@ -31,6 +31,14 @@ This release uses fixed sample data and a fixed demonstration date of 23 Decembe
 ## Local development
 Node.js 20.9+: npm install, then npm run dev. Open http://localhost:3000.
 
+## Groq demo Turnstile protection
+- The public lead-extraction endpoint requires an Invisible Cloudflare Turnstile token. The browser token is sent with the request and verified server-to-server against Cloudflare Siteverify before any Groq call.
+- Siteverify must return success, the exact expected hostname and action `groq_lead`; invalid, missing, expired/replayed tokens and verification timeouts fail closed.
+- Configure `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (public widget key), `TURNSTILE_SECRET_KEY` (server-only secret), and `TURNSTILE_EXPECTED_HOSTNAME` (hostname only, e.g. `your-project.vercel.app`) in Vercel. Never prefix the secret with `NEXT_PUBLIC_`. Redeploy after setting them.
+- The endpoint applies a best-effort per-instance limit of 4 requests per minute per hosting-edge IP, bounded request bodies, 3,000-character input, a 5-second Siteverify timeout, a 15-second Groq timeout, a reduced output-token budget, strict output validation and generic errors.
+- The in-memory limiter is not shared across Vercel instances and can reset on cold starts. Turnstile is not a substitute for distributed rate limiting or edge WAF rules. For stronger production abuse resistance, add a durable shared limiter and configure Cloudflare rate-limiting/WAF rules for `POST /api/automation/lead`; test production and preview hostnames separately.
+- Do not enter real customer personal or confidential data into this public demo. No raw request body, Turnstile token, IP or provider response is intentionally logged by this route.
+ 
 ## Security controls
 - Fixed workflow allowlist; no arbitrary tool, URL, shell or database execution.
 - Strict request validation and request-body size caps.
