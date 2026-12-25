@@ -72,7 +72,8 @@ export async function POST(request:Request) {
     const ownerMail=ownerValid
       ? sendWorkmateEmail(owner,"New Workmate automation enquiry","Customer: "+name+" ("+email+")\n\nRequest:\n"+message+"\n\nProposed workflow: "+title+"\nScope:\n"+scope).catch(()=>false)
       : Promise.resolve(false);
-    const [customerEmailSent]=await Promise.all([customerMail,ownerMail]);\n    return json({success:true,proposal:{title,problem,scope,deliverables,reply:proposal.reply,quote:quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:null},emailSent:customerEmailSent},200,{"Set-Cookie":sessionCookie(tokenValue)});
+    const [customerEmailSent]=await Promise.all([customerMail,ownerMail]);
+    return json({success:true,proposal:{title,problem,scope,deliverables,reply:proposal.reply,quote:quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:null},emailSent:customerEmailSent},200,{"Set-Cookie":sessionCookie(tokenValue)});
   } catch(error) {
     const code=error instanceof Error?error.message:"";
     if(code==="DATABASE_NOT_CONFIGURED") return json({error:"Proposal storage is not configured yet. Please try again later."},503);
