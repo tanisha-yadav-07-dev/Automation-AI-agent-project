@@ -43,6 +43,7 @@ export default function AutomationTestPage() {
   const params = useParams<{ slug: string }>();
   const number = String(params.slug || "").replace(/^0+/, "").padStart(2, "0");
   const demo = demos[number];
+  const [showLeadWelcome, setShowLeadWelcome] = useState(number === "01");
   const [message, setMessage] = useState(number === "02" ? "Hey, booked in David Miller for full house deep clean next Tue. His number is 555-019-2834, 4 bed 2 bath, address 88 Pine Rd. Needs carpet steam too. Forgot to ask if he has pets." : "Hi, I'm Sarah (07700 900412). Our kitchen sink pipe burst tonight at 14 Oak Lane. Can someone come tomorrow morning? How much is a callout?");
   const [rating, setRating] = useState("2");
   const [comment, setComment] = useState("Technician arrived 40 mins late and left mud on the hallway rug.");
@@ -205,8 +206,20 @@ export default function AutomationTestPage() {
 
   return <main className="page-shell detail-page workspace-page">
     <header className="site-header"><a className="brand" href="/">workmate<span>.</span></a><a className="header-link" href="/">← All automations</a></header>
+    {number === "01" && showLeadWelcome ? <div className="lead-welcome-backdrop" role="presentation">
+      <section className="lead-welcome-modal" role="dialog" aria-modal="true" aria-labelledby="lead-welcome-title" aria-describedby="lead-welcome-copy">
+        <span className="eyebrow">A QUICK WAY TO GET STARTED</span>
+        <h2 id="lead-welcome-title">Want to see how this works?</h2>
+        <p id="lead-welcome-copy">Go to the homepage, enter your message and Gmail address, then click Send to request the interactive automation preview you deserve.</p>
+        <div className="lead-welcome-actions">
+          <a className="primary-button" href="/#contact">Go to the homepage <Arrow /></a>
+          <button className="lead-welcome-dismiss" type="button" onClick={() => setShowLeadWelcome(false)}>Stay on this demo</button>
+        </div>
+      </section>
+    </div> : null}
+
     <section className="workspace-intro">
-      <span className="eyebrow">AUTOMATION {number} / INTERACTIVE SAMPLE</span>
+      <span className="eyebrow">AUTOMATION {number} / INTERACTIVE SAMPLE</span>{number === "05" ? <span className="workflow-featured-tag">FEATURED · CONNECTED JOB WORKFLOW</span> : null}
       <h1>{demo.title}</h1>
       <p>{demo.description}</p>
       <div className="workspace-benefit"><strong>Why it matters</strong><span>{demo.benefit}</span></div>
