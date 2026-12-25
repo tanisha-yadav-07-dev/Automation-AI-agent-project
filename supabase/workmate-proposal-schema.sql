@@ -10,6 +10,7 @@ create table if not exists public.workmate_proposals (
   status text not null default 'chatting' check (status in ('chatting','quoted','accepted','expired')),
   message_count integer not null default 1 check (message_count between 1 and 40),
   last_user_message_at timestamptz not null default now(),
+  assistant_pending_until timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   expires_at timestamptz not null default (now() + interval '24 hours')
@@ -108,7 +109,7 @@ begin
   if p_status not in ('chatting','quoted') then raise exception 'Invalid proposal state'; end if;
   if v_proposal.status='quoted' and p_status<>'quoted' then raise exception 'Quoted proposal is locked'; end if;
   update public.workmate_proposals
-  set proposal=p_proposal,status=p_status,updated_at=now()
+  set proposal=p_proposal,status=p_status,assistant_pending_until=null,updated_at=now()
   where id=v_proposal.id;
   insert into public.workmate_messages(proposal_id,role,content)
   values (v_proposal.id,'assistant',p_content);
@@ -140,15 +141,16 @@ begin
   end if;
 
   if v_proposal.message_count >= 40 then raise exception 'Conversation limit reached'; end if;
-  if v_proposal.last_user_message_at > now() - interval '2 seconds' then
-    raise exception 'Please wait before sending another message';
+  if v_proposal.assistant_pending_until is not null and v_proposal.assistant_pending_until > now() then
+    raise exception 'Please wait for the assistant response';
   end if;
 
   insert into public.workmate_messages (proposal_id,role,request_id,content)
   values (v_proposal.id,'user',p_request_id,p_content) returning * into v_message;
 
   update public.workmate_proposals
-  set message_count = message_count + 1, last_user_message_at = now(), updated_at = now()
+  set message_count = message_count + 1, last_user_message_at = now(),
+      assistant_pending_until = now() + interval '30 seconds', updated_at = now()
   where id = v_proposal.id;
 
   return jsonb_build_object('proposalId',v_proposal.id,'messageId',v_message.id,'duplicate',false);
