@@ -69,7 +69,14 @@ export async function db(path: string, init: RequestInit = {}) {
   headers.set("Authorization", "Bearer " + key);
   headers.set("Accept", "application/json");
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
-  const response = await fetch(url + "/rest/v1/" + path, { ...init, headers, cache: "no-store" });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  let response: Response;
+  try {
+    response = await fetch(url + "/rest/v1/" + path, { ...init, headers, cache: "no-store", signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
   const body = await response.text();
   if (!response.ok) throw new Error("DATABASE_REQUEST_FAILED:" + response.status);
   return body ? JSON.parse(body) as unknown : null;
