@@ -157,7 +157,7 @@ begin
 
   update public.workmate_proposals
   set message_count = message_count + 1, last_user_message_at = now(),
-      assistant_pending_until = now() + interval '30 seconds', updated_at = now()
+      assistant_pending_until = now() + interval '45 seconds', updated_at = now()
   where id = v_proposal.id;
 
   return jsonb_build_object('proposalId',v_proposal.id,'messageId',v_message.id,'duplicate',false);
