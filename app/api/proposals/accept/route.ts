@@ -24,11 +24,8 @@ export async function POST(request:Request) {
   let emailSent=true;
   try {
     const id=String(agreement.id);
-    const params=new URLSearchParams({select:"id,recipient,email_type,attempts,status",agreement_id:"eq."+id,order:"created_at.asc",limit:"4"});
-    const outbox=await db("workmate_email_outbox?"+params.toString()) as {id:string;recipient:string;email_type:string;attempts:number;status:string}[];
-    const results=await Promise.all((outbox||[]).map(async item=>{
-      if(item.status==="sent") return true;
-      if(item.status!=="pending") return false;
+    const claimed=await db("rpc/claim_workmate_email_outbox",{method:"POST",body:JSON.stringify({p_agreement_id:id})}) as {id:string;recipient:string;email_type:string;attempts:number}[];
+    await Promise.all((claimed||[]).map(async item=>{
       const isCustomer=item.email_type==="customer_confirmation";
       const price=Number(agreement.price_cents)/100;
       const currency=String(agreement.currency||"USD");
@@ -39,14 +36,14 @@ export async function POST(request:Request) {
         : "A customer accepted a Workmate project proposal.\n\nCustomer: "+String(agreement.customer_name)+" ("+String(agreement.customer_email)+")\nProject: "+title+"\nFee: "+currency+" "+price.toLocaleString("en-US")+"\nTimeline: "+String(agreement.timeline_days)+" days\nAgreement ID: "+id+"\n\nScope:\n"+String(agreement.scope);
       try {
         await sendWorkmateEmail(item.recipient,isCustomer?"Workmate project agreement confirmed":"Workmate booking accepted",body);
-        await db("workmate_email_outbox?id=eq."+encodeURIComponent(item.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({status:"sent",sent_at:new Date().toISOString(),attempts:item.attempts+1})});
-        return true;
+        await db("workmate_email_outbox?id=eq."+encodeURIComponent(item.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({status:"sent",sent_at:new Date().toISOString(),claimed_at:null})});
       } catch {
-        await db("workmate_email_outbox?id=eq."+encodeURIComponent(item.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({attempts:Math.min(item.attempts+1,20)})}).catch(()=>null);
-        return false;
+        await db("workmate_email_outbox?id=eq."+encodeURIComponent(item.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({status:"pending",claimed_at:null})}).catch(()=>null);
       }
     }));
-    emailSent=results.length>0 && results.every(Boolean);
+    const allFilter=new URLSearchParams({select:"status",agreement_id:"eq."+id,limit:"4"});
+    const allOutbox=await db("workmate_email_outbox?"+allFilter.toString()) as {status:string}[];
+    emailSent=allOutbox.length>0 && allOutbox.every(item=>item.status==="sent");
   } catch {
     // Booking has already committed in the database. Never report it as rejected
     // merely because email delivery or outbox inspection failed.
