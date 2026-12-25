@@ -5,19 +5,23 @@ import Script from "next/script";
 import { useParams } from "next/navigation";
 import WorkflowExplainer from "@/components/WorkflowExplainer";
 
+type TurnstileOptions = {
+  sitekey: string;
+  action: string;
+  size?: "invisible" | "normal" | "compact" | "flexible";
+  execution?: "render" | "execute";
+  appearance?: "always" | "execute" | "interaction-only";
+  callback: (token: string) => void;
+  "error-callback"?: () => void;
+  "expired-callback"?: () => void;
+};
 declare global {
   interface Window {
     turnstile?: {
-      render: (container: string | HTMLElement, options: {
-        sitekey: string;
-        size: "invisible";
-        action: string;
-        callback: (token: string) => void;
-        "error-callback"?: () => void;
-        "expired-callback"?: () => void;
-      }) => string;
+      render: (container: string | HTMLElement, options: TurnstileOptions) => string;
       execute: (widgetId: string) => void;
       reset: (widgetId: string) => void;
+      remove: (widgetId: string) => void;
     };
   }
 }
