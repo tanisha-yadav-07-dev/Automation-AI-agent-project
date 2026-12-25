@@ -455,3 +455,19 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
 .lead-error{color:#b42318;font-size:12px}
 .lead-loading{display:flex;align-items:center;gap:12px;color:#087f6c;font-size:13px}
 @media(max-width:650px){.lead-demo-video{aspect-ratio:16/9}.lead-simple{padding:18px;margin-bottom:28px}.lead-message-box textarea{min-height:190px;padding:14px;font-size:14px}.lead-run-row,.lead-approve-row{align-items:stretch;flex-direction:column}.lead-run-row .primary-button,.lead-approve-row .approval-button{width:100%}.lead-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.lead-result{padding:15px}.lead-result-top h3{font-size:22px}}
+
+
+/* Automation 05: highlight the connected job workflow */
+.automation-tag-featured{background:#e3f2f7!important;color:#24657a!important;border:1px solid rgba(36,101,122,.2);padding:6px 9px;border-radius:99px}
+.workflow-featured-tag{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin:0 0 12px;padding:7px 11px;border:1px solid rgba(36,101,122,.2);border-radius:99px;background:#e3f2f7;color:#24657a;font-size:9px;font-weight:800;letter-spacing:.7px}
+
+/* Automation 01: centered, dismissible homepage guidance */
+.lead-welcome-backdrop{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:20px;background:rgba(24,29,31,.56);backdrop-filter:blur(5px)}
+.lead-welcome-modal{width:min(100%,520px);padding:clamp(24px,5vw,38px);border:1px solid rgba(53,38,31,.15);border-radius:18px;background:#fffdfa;box-shadow:0 24px 80px rgba(0,0,0,.24);text-align:center}
+.lead-welcome-modal h2{margin:12px 0;font:600 clamp(27px,4vw,36px)/1.12 'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;letter-spacing:-.8px;color:var(--ink)}
+.lead-welcome-modal p{max-width:420px;margin:0 auto;color:#71665e;font-size:14px;line-height:1.7}
+.lead-welcome-actions{display:grid;justify-items:center;gap:13px;margin-top:24px}
+.lead-welcome-actions .primary-button{justify-content:center;min-width:230px}
+.lead-welcome-dismiss{padding:8px 12px;border:0;background:transparent;color:#6f675f;font:600 12px Arial,Helvetica,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lead-welcome-dismiss:focus-visible{outline:3px solid rgba(8,185,157,.35);outline-offset:3px;border-radius:4px}
+@media(max-width:600px){.lead-welcome-modal{padding:25px 20px;border-radius:14px}.lead-welcome-modal p{font-size:13px}.lead-welcome-actions .primary-button{width:100%}}
