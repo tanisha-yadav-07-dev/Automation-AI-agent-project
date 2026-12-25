@@ -533,3 +533,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
  .proposal-chat-form .primary-button{width:100%}
  .proposal-message{max-width:96%}
 }
+
+.proposal-agree-label{display:grid;gap:7px;margin-top:13px;color:#5e554d;font-size:11px;line-height:1.5}
+.proposal-agree-label input{width:100%;min-height:43px;padding:11px 13px;border:1px solid rgba(53,38,31,.24);border-radius:8px;background:#fff;color:#302a25;font:13px Arial,Helvetica,sans-serif}
+.proposal-agree-label input:focus{outline:3px solid rgba(8,185,157,.18);border-color:#079e87}
