@@ -24,7 +24,7 @@ export async function POST(request:Request) {
   if(!parsed.value || typeof parsed.value!=="object" || Array.isArray(parsed.value)) return json({error:"Invalid request."},400);
   const body=parsed.value as Record<string,unknown>;
   if(typeof body.website==="string" && body.website.trim()) return json({success:true,accepted:true});
-  const name=typeof body.name==="string" ? body.name.trim() : "Customer";
+  const name=typeof body.name==="string" ? body.name.trim() : "";
   const email=typeof body.email==="string" ? body.email.trim().toLowerCase() : "";
   const message=typeof body.message==="string" ? body.message.trim() : "";
   const token=body.turnstileToken;
