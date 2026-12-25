@@ -72,12 +72,13 @@ export async function db(path: string, init: RequestInit = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   let response: Response;
+  let body = "";
   try {
     response = await fetch(url + "/rest/v1/" + path, { ...init, headers, cache: "no-store", signal: controller.signal });
+    body = await response.text();
   } finally {
     clearTimeout(timer);
   }
-  const body = await response.text();
   if (!response.ok) throw new Error("DATABASE_REQUEST_FAILED:" + response.status);
   return body ? JSON.parse(body) as unknown : null;
 }
