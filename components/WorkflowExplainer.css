@@ -79,3 +79,21 @@
 .invoice-matcher-hero{display:block;width:100%;max-width:1344px;height:auto;max-height:none;object-fit:contain;image-rendering:auto;object-position:center;margin:0 auto clamp(24px,4vw,42px);border:1px solid rgba(53,38,31,.1);border-radius:14px;background:#eef5fa}
 .invoice-matcher-explainer .business-explainer-head{margin-top:0}
 @media(max-width:650px){.invoice-matcher-hero{border-radius:10px;margin-bottom:24px}}
+
+
+/* Automation 06: five-stage revenue and margin audit, styled as a scroll-led explainer */
+.wf-track-06{height:420svh}
+.wf-track-06 .wf-pin{grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:clamp(22px,4vw,64px)}
+.wf-track-06 .wf-steps li.active::before,.wf-track-06 .wf-steps li.passed::before{background:#087f78}
+.wf-track-06 .wf-steps li:not(:last-child)::after{background:#087f78}
+.wf-track-06 .wf-canvas-06{background:radial-gradient(circle at 85% 12%,#d5edf0,transparent 52%),radial-gradient(circle at 8% 95%,#dce8f7,transparent 48%),#edf5f7;border:1px solid rgba(25,83,91,.12);box-shadow:0 18px 48px rgba(35,72,80,.09)}
+.wf-track-06 .wf-diagram{max-width:520px;border:1px solid rgba(36,91,98,.16);background:rgba(255,255,255,.35);backdrop-filter:blur(8px);padding:24px 18px}
+.wf-track-06 .wf-link{background:#73a9a8}
+.wf-track-06 .wf-nodes{gap:8px}
+.wf-track-06 .wf-node{flex:1 1 0;min-width:0;padding:13px 9px;border:1px solid #c6dfe0;border-radius:9px;background:rgba(255,255,255,.94);color:#193b43;font-size:13px;box-shadow:0 5px 14px rgba(40,82,89,.06)}
+.wf-track-06 .wf-node.now{background:#e0f4f1;border-color:#16877e;box-shadow:0 0 0 2px rgba(22,135,126,.18),0 8px 20px rgba(40,82,89,.09)}
+.wf-track-06 .wf-node.gate{background:#116e67;border-color:#116e67;color:#fff}
+.wf-owner-value{max-width:940px;margin:0 auto 24px;padding:22px 26px;border:1px solid rgba(20,104,103,.17);border-radius:12px;background:#f2f8f7}
+.wf-owner-value p{margin:10px 0 0;color:#294b4e;font-size:clamp(14px,1.3vw,17px);line-height:1.85}
+@media(max-width:800px){.wf-track-06{height:460svh}.wf-track-06 .wf-pin{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:12px 0}.wf-track-06 .wf-canvas-06{order:-1;height:100%;min-height:0;padding:8px}.wf-track-06 .wf-diagram{padding:10px}.wf-track-06 .wf-node{font-size:10px;padding:8px 4px}.wf-owner-value{padding:17px 18px}.wf-owner-value p{font-size:14px;line-height:1.7}}
+@media(max-height:600px){.wf-track-06{height:auto}.wf-track-06 .wf-pin{position:static;height:auto}.wf-track-06 .wf-canvas-06{height:auto;min-height:320px}}
