@@ -122,7 +122,7 @@ export async function groq(messages: { role: "system" | "user" | "assistant"; co
 
 export function safeText(value: unknown, max: number): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= max &&
-    !/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(value);
+    !/[\u0000-\u0008\u000B\u000C\u000D\u000E-\u001F]/.test(value);
 }
 export function getQuote(complexity: "simple" | "connected" | "complex") {
   const variable = complexity === "simple" ? "WORKMATE_PRICE_SIMPLE_USD" :
