@@ -146,7 +146,7 @@ export default function ProposalFlow() {
     <div className="proposal-flow">
       <p>Tell me what is taking too much time in your business. Workmate will map the workflow, ask any important follow-up questions, then prepare a fixed-scope quote for your approval.</p>
       <form className="contact-form proposal-intake" onSubmit={start}>
-        <label>Your name <span>(optional)</span><input maxLength={80} autoComplete="name" value={name} onChange={e=>setName(e.target.value)} /></label>
+        <label>Your name<input required maxLength={80} autoComplete="name" value={name} onChange={e=>setName(e.target.value)} /></label>
         <label>Your Gmail address<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} /></label>
         <label>What would you like to automate?<textarea required minLength={5} maxLength={3000} rows={4} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Example: When a customer emails a repair request, capture the details, check our team's availability and prepare a job for approval." /></label>
         <div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
