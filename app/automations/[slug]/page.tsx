@@ -239,9 +239,9 @@ export default function AutomationTestPage() {
       <section className="lead-welcome-modal" role="dialog" aria-modal="true" aria-labelledby="lead-welcome-title" aria-describedby="lead-welcome-copy">
         <span className="eyebrow">A QUICK WAY TO GET STARTED</span>
         <h2 id="lead-welcome-title">Want to see how this works?</h2>
-        <p id="lead-welcome-copy">Go to the homepage, enter your message and Gmail address, then click Send to request the interactive automation preview you deserve.</p>
+        <p id="lead-welcome-copy">Go to the bottom of the homepage and enter your message and Gmail address, then click Send.</p>
         <div className="lead-welcome-actions">
-          <a className="primary-button" href="/#contact">Go to the homepage <Arrow /></a>
+          <a className="primary-button" href="https://automation-ai-agent-project.vercel.app/#contact">Go to the CTA section <Arrow /></a>
           <button className="lead-welcome-dismiss" type="button" onClick={() => setShowLeadWelcome(false)}>Stay on this demo</button>
         </div>
       </section>
