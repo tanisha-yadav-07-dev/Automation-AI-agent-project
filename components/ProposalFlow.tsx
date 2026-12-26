@@ -28,6 +28,7 @@ export default function ProposalFlow() {
   const [emailSent,setEmailSent]=useState(false);
   const [personalRequest,setPersonalRequest]=useState(false);
   const [chatError,setChatError]=useState("");
+  const [chatLimitReached,setChatLimitReached]=useState(false);
   const challenge=useRef<HTMLDivElement|null>(null);
   const widgetId=useRef<string|null>(null);
   const resolveToken=useRef<((value:string)=>void)|null>(null);
@@ -140,7 +141,10 @@ export default function ProposalFlow() {
     try {
       const response=await fetch("/api/proposals/chat",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:text,requestId})});
       const data=await response.json().catch(()=>null);
-      if(!response.ok) throw new Error(data?.error||"Your reply could not be sent.");
+      if(!response.ok) {
+        if(data?.code==="MESSAGE_LIMIT_REACHED") setChatLimitReached(true);
+        throw new Error(data?.error||"Your reply could not be sent.");
+      }
       setMessages(current=>[...current,{role:"assistant",content:data.reply}]);
       setProposal(current=>current?{...current,...data.proposal,quote:data.proposal?.quote||current.quote}:current);
     } catch(err) {
@@ -189,10 +193,10 @@ export default function ProposalFlow() {
           <div className="proposal-dialog-body">
             <div className="proposal-summary"><span className="detail-label">RECOMMENDED AUTOMATION</span><h3>{proposal.title}</h3><p>{proposal.problem}</p>{proposal.recommendedAutomationId && /^0[1-6]$/.test(proposal.recommendedAutomationId)?<a className="proposal-automation-link" href={"/automations/"+proposal.recommendedAutomationId}>{`View ${proposal.recommendedAutomationId}: ${AUTOMATION_LABELS[proposal.recommendedAutomationId]} →`}</a>:null}<div className="proposal-scope"><strong>What it will do</strong><p>{proposal.scope}</p><ul>{proposal.deliverables.map((item,i)=><li key={i}>{item}</li>)}</ul></div></div>
             <div className="proposal-chat" aria-live="polite">{messages.map((item,i)=><div className={"proposal-message "+item.role} key={i}><span>{item.role==="assistant"?"AUTOMATE WITH TANISHA":(name.trim()||"YOU").toUpperCase()}</span><p>{item.content}</p></div>)}{analysisBusy?<div className="proposal-message assistant"><span>AUTOMATE WITH TANISHA</span><p>Reading your request and preparing the next question…</p></div>:null}{chatBusy?<div className="proposal-message assistant"><span>AUTOMATE WITH TANISHA</span><p>Reviewing your reply…</p></div>:null}</div>
-            {!accepted && !personalRequest?<form className="proposal-chat-form" onSubmit={sendReply}><textarea rows={2} maxLength={1500} value={reply} onChange={e=>setReply(e.target.value)} onKeyDown={onChatKey} placeholder="Ask a question or add a detail…" /><button className="primary-button" type="submit" disabled={analysisBusy||chatBusy||!reply.trim()}>Send reply →</button></form>:null}
+            {!accepted && !personalRequest && !chatLimitReached?<form className="proposal-chat-form" onSubmit={sendReply}><textarea rows={2} maxLength={1500} value={reply} onChange={e=>setReply(e.target.value)} onKeyDown={onChatKey} placeholder="Ask a question or add a detail…" /><button className="primary-button" type="submit" disabled={analysisBusy||chatBusy||!reply.trim()}>Send reply →</button></form>:null}
             {proposal.quote && !personalRequest?<div className="proposal-quote"><span className="detail-label">FIXED-SCOPE PROJECT QUOTE</span><div className="proposal-price"><strong>{proposal.quote.priceCents===0?"FREE DEMO":"USD "+(proposal.quote.priceCents/100).toLocaleString("en-US")}</strong><span>{proposal.quote.priceCents===0?"five-day demo":"proposed one-time build fee · negotiable before agreement"}</span></div><p>Estimated delivery: <strong>{proposal.quote.timelineDays} days</strong> after requirements and access are ready and the start is confirmed.</p><div className="proposal-agreement"><h3>Project service agreement</h3><pre>{proposal.quote.terms}</pre><label className="proposal-agree-label">Type <strong>I agree</strong> to accept this scope and request the project start.<input value={agreementText} onChange={e=>setAgreementText(e.target.value)} maxLength={20} autoComplete="off" placeholder="Type I agree" disabled={!!accepted} /></label><button className="primary-button proposal-accept-button" type="button" onClick={accept} disabled={acceptBusy||agreementText.trim().toLowerCase()!=="i agree"}>{accepted?"Agreement recorded":acceptBusy?"Recording agreement…":proposal.quote.priceCents===0?"I agree — contract my demo":"I agree — contract my automation"}</button><small>Acceptance records the agreed scope and asks Tanisha to confirm the start. It is not a payment authorization. A review after delivery is optional and must be honest.</small></div></div>:null}
             {accepted?<div className="proposal-booking-confirmed"><strong>{accepted.priceCents===0?"🎉 Your demo is contracted.":"🎉 Your automation is contracted."}</strong><p>Reference: {accepted.id}</p><p>{emailSent?"Confirmation email sent.":"Your agreement is saved, but email delivery needs attention. Tanisha can follow up using the enquiry details."}</p></div>:null}
-            {chatError?<p className="contact-feedback error" role="alert">{chatError}</p>:null}
+            {chatLimitReached?<p className="contact-feedback error" role="alert">Message limit reached. This proposal chat has used all 30 follow-ups. To continue, email Tanisha at <a href="mailto:automate.with.tanisha@gmail.com">automate.with.tanisha@gmail.com</a>.</p>:null}{chatError && !chatLimitReached?<p className="contact-feedback error" role="alert">{chatError}</p>:null}
             {emailSent && !accepted?<p className="proposal-email-note">A receipt has also been sent to your email address.</p>:null}{!emailSent && !accepted?<p className="proposal-email-note">Your proposal is saved here, but the acknowledgement email could not be sent. You can continue in this chat.</p>:null}
           </div>
           <footer className="proposal-dialog-footer"><span>Secure proposal session · Expires after 24 hours</span><button type="button" onClick={()=>setOpen(false)}>Close</button></footer>
