@@ -12,8 +12,8 @@ export const WORKMATE_AUTOMATIONS = [
 ] as const;
 
 export function resolveAutomationId(candidate: unknown, customerText: string, fallback: unknown = null): string | null {
-  const explicit = customerText.match(/\\b0?([1-6])\\s*(?:st|nd|rd|th)?\\s*(?:card|automation|page|workflow)\\b/i)
-    || customerText.match(/\\b(?:automation|card|page|workflow)\\s*(?:number\\s*)?0?([1-6])\\b/i);
+  const explicit = customerText.match(/\b0?([1-6])\s*(?:st|nd|rd|th)?\s*(?:card|automation|page|workflow)\b/i)
+    || customerText.match(/\b(?:automation|card|page|workflow)\s*(?:number\s*)?0?([1-6])\b/i);
   const value = explicit?.[1] ? explicit[1].padStart(2, "0") : candidate;
   if (WORKMATE_AUTOMATIONS.some(item => item.id === value)) return value as string;
   return WORKMATE_AUTOMATIONS.some(item => item.id === fallback) ? fallback as string : null;
