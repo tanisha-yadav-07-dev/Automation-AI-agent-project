@@ -601,3 +601,45 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
 .proposal-fireworks span{position:absolute;font-size:clamp(14px,2vw,25px);color:#08a889;text-shadow:0 0 12px rgba(8,185,157,.65);animation:proposal-spark-burst 2.8s ease-out infinite;opacity:0}
 @keyframes proposal-spark-burst{0%{transform:translate(0,25px) scale(.2) rotate(0);opacity:0}15%{opacity:1}75%{opacity:.9}100%{transform:translate(calc((var(--spark) - 14) * 2px),-110px) scale(1.1) rotate(180deg);opacity:0}}
 @media(max-width:650px){.proposal-overlay{padding:12px;align-items:center}.proposal-dialog{width:100%;height:min(82dvh,680px);min-height:420px;max-height:82dvh;border-radius:19px}.proposal-dialog-header{padding:18px 16px 14px}.proposal-dialog-header h2{font-size:25px}.proposal-header-actions{gap:7px}.proposal-contract-trigger,.proposal-close{width:40px;height:40px}.proposal-dialog-body{padding:15px 16px}.proposal-dialog-footer{padding:9px 16px}.proposal-contract-card{padding:21px 18px}.proposal-contract-card h3{font-size:23px}}
+
+/* Reference-matched square CTA proposal popup */
+.proposal-overlay{padding:16px;place-items:center;background:rgba(24,29,31,.56);backdrop-filter:blur(6px)}
+.proposal-dialog{position:relative;width:min(490px,calc(100vw - 32px));height:min(475px,calc(100dvh - 32px));min-height:0;max-height:calc(100dvh - 32px);aspect-ratio:490 / 475;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(53,38,31,.12);border-radius:20px;background:#fffefa;box-shadow:0 24px 80px rgba(0,0,0,.22)}
+.proposal-dialog-header{flex:0 0 auto;min-height:156px;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:26px 31px 23px;border-bottom:1px solid rgba(53,38,31,.13)}
+.proposal-dialog-header h2{max-width:315px;margin:0;color:#145e50;font:600 clamp(27px,3.1vw,36px)/1.12 'Fraunces','Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;letter-spacing:-.65px}
+.proposal-header-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.proposal-contract-trigger,.proposal-close{width:48px;height:48px;display:grid;place-items:center;flex:0 0 48px;border:1px solid rgba(53,38,31,.17);border-radius:50%;background:#fff;color:#2d3731}
+.proposal-contract-trigger svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.proposal-contract-trigger:disabled{opacity:.78;cursor:default}
+.proposal-contract-trigger:not(:disabled):hover,.proposal-close:hover{background:#f0f8f3;border-color:rgba(8,127,108,.35)}
+.proposal-close{font-size:26px;font-weight:300;line-height:1}
+.proposal-dialog-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:0;padding:25px 30px 0;overflow:hidden}
+.proposal-chat{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;overflow-y:auto;overscroll-behavior:contain;padding:2px 0 14px}
+.proposal-message{width:100%;max-width:100%;flex:0 0 auto;padding:17px 18px;border:1px solid rgba(53,38,31,.13);border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(45,33,27,.025)}
+.proposal-message.assistant{align-self:stretch}
+.proposal-message.user{width:auto;max-width:90%;align-self:flex-end}
+.proposal-message>span{margin-bottom:8px;color:#176b58;font-size:10px;letter-spacing:1.05px}
+.proposal-message p{font-size:14px;line-height:1.62;color:#292b28}
+.proposal-chat-form{flex:0 0 auto;display:grid;grid-template-columns:minmax(0,1fr) 42px;gap:7px;align-items:center;margin:0 -1px;padding:11px 0 16px;background:#fffefa;border-top:1px solid rgba(53,38,31,.12)}
+.proposal-chat-form textarea{width:100%;min-height:46px;max-height:76px;resize:none;padding:12px 16px;border:1px solid rgba(53,38,31,.2);border-radius:25px;background:#fff;color:#302a25;font:13px/1.5 Arial,Helvetica,sans-serif}
+.proposal-chat-form textarea::placeholder{color:#9b9b97}
+.proposal-chat-form .primary-button{width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:50%;background:#087f6c;color:#fff;box-shadow:none;font-size:0}
+.proposal-chat-form .primary-button:after{content:"➤";font-size:18px}
+.proposal-chat-form .primary-button:hover{background:#066b5b;transform:none;box-shadow:none}
+.proposal-dialog-footer{display:none}
+.proposal-email-note{padding:0 0 8px}
+.proposal-contract-backdrop{position:absolute;z-index:8;inset:0}
+@media(max-width:650px){
+ .proposal-overlay{padding:16px;place-items:center}
+ .proposal-dialog{width:min(490px,calc(100vw - 32px));height:auto;max-height:calc(100dvh - 32px);aspect-ratio:1.03;min-height:0;border-radius:19px}
+ .proposal-dialog-header{min-height:0;padding:23px 19px 20px;gap:9px}
+ .proposal-dialog-header h2{max-width:225px;font-size:clamp(25px,7vw,31px);line-height:1.12}
+ .proposal-header-actions{gap:7px}
+ .proposal-contract-trigger,.proposal-close{width:39px;height:39px;flex-basis:39px}
+ .proposal-contract-trigger svg{width:18px;height:18px}
+ .proposal-close{font-size:23px}
+ .proposal-dialog-body{padding:18px 18px 0}
+ .proposal-message{padding:14px}
+ .proposal-message p{font-size:13px}
+ .proposal-chat-form{padding:9px 0 13px}
+}
