@@ -169,7 +169,6 @@ export default function ProposalFlow() {
 
   return (
     <div className="proposal-flow">
-      <p>Tell me what is taking too much time in your business. I’ll map the workflow and send a free demo to your Gmail so you can see how the automation would work. If you like it, I can build a custom, production-ready automation for your business. Message me for a free demo or a production-ready build.</p>
       <form className="contact-form proposal-intake" onSubmit={start}>
         <label>Your name<input required maxLength={80} autoComplete="name" value={name} onChange={e=>setName(e.target.value)} /></label>
         <label>Your Gmail address<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} /></label>
