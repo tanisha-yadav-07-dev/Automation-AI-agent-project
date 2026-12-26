@@ -42,14 +42,15 @@ export default function ProposalFlow() {
     let disposed=false;
     const render=()=>{
       if(disposed || !window.turnstile || !challenge.current || widgetId.current) return;
-      widgetId.current=window.turnstile.render(challenge.current,{
+      const renderedId=window.turnstile.render(challenge.current,{
         sitekey:SITE_KEY,action:"workmate_proposal",execution:"execute",appearance:"interaction-only",
         callback:(value:string)=>{tokenIssuedAt.current=Date.now();setToken(value);const resolve=resolveToken.current;resolveToken.current=null;resolve?.(value);},
         "expired-callback":()=>{tokenIssuedAt.current=0;setToken("");},
         "error-callback":()=>{tokenIssuedAt.current=0;setToken("");setError("Security check could not load. Refresh the page and try again.");}
       });
+      widgetId.current=renderedId;
       // Pre-warm the invisible challenge while the visitor reads the form.
-      window.turnstile.execute(widgetId.current);
+      window.turnstile.execute(renderedId);
     };
     const existing=document.querySelector<HTMLScriptElement>('script[data-workmate-turnstile="true"]');
     if(existing) {
