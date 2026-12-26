@@ -17,6 +17,7 @@ export async function POST(request:Request) {
   const requestId=typeof body.requestId==="string"?body.requestId:"";
   if(!safeText(message,1500) || message.length<1 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) return json({error:"Enter a message and try again."},400);
   const sessionHash=hashSession(token);
+  let messageAccepted=false;
   try {
     const filter=new URLSearchParams({select:"id,customer_name,customer_email,proposal,status,expires_at,message_count",session_hash:"eq."+sessionHash,limit:"1"});
     const rows=await db("workmate_proposals?"+filter.toString()) as {id:string;customer_name:string;customer_email:string;proposal:Record<string,unknown>;status:string;expires_at:string;message_count:number}[];
@@ -24,6 +25,7 @@ export async function POST(request:Request) {
     if(!proposalRow || new Date(proposalRow.expires_at).getTime()<=Date.now() || !["chatting","quoted"].includes(proposalRow.status)) return json({error:"This proposal is no longer available. Please start again."},410);
     const append=await db("rpc/append_workmate_user_message",{method:"POST",body:JSON.stringify({p_session_hash:sessionHash,p_request_id:requestId,p_content:message})});
     if(!append) return json({error:"Your message could not be saved. Please try again."},503);
+    messageAccepted=true;
     const msgFilter=new URLSearchParams({select:"role,content,created_at",proposal_id:"eq."+proposalRow.id,order:"created_at.asc",limit:"120"});
     const history=await db("workmate_messages?"+msgFilter.toString()) as {role:"user"|"assistant";content:string}[];
     const current=proposalRow.proposal||{};
@@ -67,6 +69,9 @@ export async function POST(request:Request) {
     })});
     return json({success:true,reply:assistantReply,proposal:{title:nextProposal.title,problem:nextProposal.problem,scope:nextProposal.scope,deliverables:nextProposal.deliverables,requestType:nextProposal.requestType,recommendedAutomationId:nextProposal.recommendedAutomationId,quote}});
   } catch(error) {
+    if(messageAccepted) {
+      try { await db("rpc/release_workmate_user_message",{method:"POST",body:JSON.stringify({p_session_hash:sessionHash,p_request_id:requestId})}); } catch { /* allow the short database lock to expire */ }
+    }
     const code=error instanceof Error?error.message:"";
     if(code==="DATABASE_NOT_CONFIGURED") return json({error:"Proposal storage is not configured yet."},503);
     if(code==="AI_NOT_CONFIGURED") return json({error:"The proposal assistant is temporarily unavailable."},503);
