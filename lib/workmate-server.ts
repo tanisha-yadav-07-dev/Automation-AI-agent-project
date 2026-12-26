@@ -19,7 +19,7 @@ export function resolveAutomationId(candidate: unknown, customerText: string, fa
   return WORKMATE_AUTOMATIONS.some(item => item.id === fallback) ? fallback as string : null;
 }
 export const SESSION_COOKIE = "wm_proposal_session";
-const SESSION_SECONDS = 60 * 60 * 24;
+const SESSION_SECONDS = 60 * 60 * 24 * 30;
 
 export function json(body: unknown, status = 200, extraHeaders: HeadersInit = {}) {
   return Response.json(body, { status, headers: { "Cache-Control": "no-store, max-age=0", "X-Content-Type-Options": "nosniff", ...extraHeaders } });
