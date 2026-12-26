@@ -499,6 +499,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
 .proposal-close{flex:0 0 auto;width:36px;height:36px;border:1px solid rgba(53,38,31,.18);border-radius:50%;background:#fff;color:#3d342e;font-size:24px;line-height:1;cursor:pointer}
 .proposal-dialog-body{padding:22px 26px 26px;overflow:auto;overscroll-behavior:contain;display:grid;gap:20px}
 .proposal-summary{padding:17px;border:1px solid rgba(53,38,31,.13);border-radius:13px;background:#f8f7f2}
+.proposal-automation-link{display:inline-flex;margin-top:11px;color:#087f6c;font-size:11px;font-weight:800;text-decoration:underline;text-decoration-color:rgba(8,127,108,.3);text-underline-offset:4px}.proposal-automation-link:hover{color:#075e52}
 .proposal-summary h3{margin:7px 0 6px;font:600 23px/1.2 'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;color:var(--ink)}
 .proposal-summary>p,.proposal-scope p{margin:0;color:#5d554e;font-size:12px;line-height:1.65}
 .proposal-scope{margin-top:15px;padding-top:13px;border-top:1px solid rgba(53,38,31,.12)}
