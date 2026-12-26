@@ -34,6 +34,7 @@ export default function ProposalFlow() {
   const challenge=useRef<HTMLDivElement|null>(null);
   const widgetId=useRef<string|null>(null);
   const resolveToken=useRef<((value:string)=>void)|null>(null);
+  const tokenIssuedAt=useRef(0);
   const startingRef=useRef(false);
 
   useEffect(()=>{
@@ -43,10 +44,12 @@ export default function ProposalFlow() {
       if(disposed || !window.turnstile || !challenge.current || widgetId.current) return;
       widgetId.current=window.turnstile.render(challenge.current,{
         sitekey:SITE_KEY,action:"workmate_proposal",execution:"execute",appearance:"interaction-only",
-        callback:(value:string)=>{setToken(value);const resolve=resolveToken.current;resolveToken.current=null;resolve?.(value);},
-        "expired-callback":()=>{setToken("");},
-        "error-callback":()=>{setToken("");setError("Security check could not load. Refresh the page and try again.");}
+        callback:(value:string)=>{tokenIssuedAt.current=Date.now();setToken(value);const resolve=resolveToken.current;resolveToken.current=null;resolve?.(value);},
+        "expired-callback":()=>{tokenIssuedAt.current=0;setToken("");},
+        "error-callback":()=>{tokenIssuedAt.current=0;setToken("");setError("Security check could not load. Refresh the page and try again.");}
       });
+      // Pre-warm the invisible challenge while the visitor reads the form.
+      window.turnstile.execute(widgetId.current);
     };
     const existing=document.querySelector<HTMLScriptElement>('script[data-workmate-turnstile="true"]');
     if(existing) {
@@ -84,12 +87,12 @@ export default function ProposalFlow() {
   },[]);
 
   async function freshToken() {
-    if(token) return token;
+    if(token && tokenIssuedAt.current && Date.now()-tokenIssuedAt.current<240000) return token;
     if(!widgetId.current || !window.turnstile) return "";
     return await new Promise<string>(resolve=>{
       resolveToken.current=resolve;
       window.turnstile?.execute(widgetId.current!);
-      window.setTimeout(()=>{if(resolveToken.current===resolve){resolveToken.current=null;resolve("");}},12000);
+      window.setTimeout(()=>{if(resolveToken.current===resolve){resolveToken.current=null;resolve("");}},8000);
     });
   }
 
@@ -113,6 +116,7 @@ export default function ProposalFlow() {
       setOpen(true);
       setMessage("");
       setToken("");
+      tokenIssuedAt.current=0;
       if(widgetId.current) window.turnstile?.reset(widgetId.current);
       setSending(false);
       setAnalysisBusy(true);
