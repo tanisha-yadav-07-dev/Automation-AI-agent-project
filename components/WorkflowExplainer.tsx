@@ -88,7 +88,6 @@ export default function WorkflowExplainer({number}:{number:string}){
    </div>
    <div className="wf-canvas wf-canvas-06"><div className="wf-diagram">{rows.map((nodes,i)=><div key={i} className={"wf-row "+(i<=active?"shown":"")} aria-hidden={i>active}><div>{i>0?<span className="wf-link"/>:null}<div className={"wf-nodes "+(nodes.length>1?"branch":"")}>{nodes.map(node=><span key={node} className={"wf-node "+(i===active?"now":"")+(node==="Owner approval"?" gate":"")}>{node}</span>)}</div></div></div>)}</div></div>
   </div>
-  <div className="integration-boundary"><div><span className="eyebrow">WHAT THIS DEMO SHOWS</span><p>{flow.live}</p></div><div><span className="eyebrow">WHAT A LIVE CONNECTION NEEDS</span><p>{flow.needs}</p></div></div><p className="explainer-final">{flow.final}</p>
  </section>;
  }
  return <section className={"business-explainer "+(number==="04"?"invoice-matcher-explainer":"")} aria-label={"How "+flow.headline}>
