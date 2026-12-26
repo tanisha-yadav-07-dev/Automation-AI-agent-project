@@ -24,7 +24,7 @@ export async function POST(request:Request) {
     if(!proposalRow || new Date(proposalRow.expires_at).getTime()<=Date.now() || !["chatting","quoted"].includes(proposalRow.status)) return json({error:"This proposal is no longer available. Please start again."},410);
     const append=await db("rpc/append_workmate_user_message",{method:"POST",body:JSON.stringify({p_session_hash:sessionHash,p_request_id:requestId,p_content:message})});
     if(!append) return json({error:"Your message could not be saved. Please try again."},503);
-    const msgFilter=new URLSearchParams({select:"role,content,created_at",proposal_id:"eq."+proposalRow.id,order:"created_at.asc",limit:"24"});
+    const msgFilter=new URLSearchParams({select:"role,content,created_at",proposal_id:"eq."+proposalRow.id,order:"created_at.asc",limit:"80"});
     const history=await db("workmate_messages?"+msgFilter.toString()) as {role:"user"|"assistant";content:string}[];
     const current=proposalRow.proposal||{};
     const locked=proposalRow.status==="quoted";
@@ -72,7 +72,7 @@ export async function POST(request:Request) {
     if(code==="AI_NOT_CONFIGURED") return json({error:"The proposal assistant is temporarily unavailable."},503);
     if(code==="QUOTE_CONFIGURATION_INVALID") return json({error:"The quote settings need an owner review before a price can be shown."},503);
     if(code.includes("Please wait")) return json({error:"Please wait a moment before sending another message."},429);
-    if(code.includes("Conversation limit")) return json({error:"This conversation reached its message limit. Please contact Workmate directly."},429);
+    if(code.includes("Conversation limit")) return json({error:"Message limit reached: this proposal chat has used all 30 follow-ups. Please contact Tanisha at automate.with.tanisha@gmail.com to continue.",code:"MESSAGE_LIMIT_REACHED"},429);
     return json({error:"Your message could not be processed. Please try again."},502);
   }
 }
