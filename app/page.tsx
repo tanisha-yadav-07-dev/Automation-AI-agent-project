@@ -176,7 +176,7 @@ export default function Home() {
         <div className="closing-contact"><ProposalFlow /></div>
       </section>
 
-      <footer className="footer"><span>WORKMATE</span><span>Proposal assistant · Provider-confirmed project start</span></footer>
+      <footer className="footer"><span>WORKMATE</span><span>Proposal assistant · Provider-confirmed project start</span><nav aria-label="Legal"><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav></footer>
     </main>
   );
 }
