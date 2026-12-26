@@ -104,6 +104,11 @@ export default function ProposalFlow() {
     startingRef.current=true;
     setSending(true);setError("");
     const payload={name:name.trim(),email:email.trim(),message:message.trim(),website};
+    const waiting:Proposal={title:"Sending your message",problem:"Your enquiry is being securely delivered to Tanisha.",scope:"Workmate will read your request after email delivery is confirmed.",deliverables:[],reply:"I’m verifying the request and sending it to Tanisha’s Gmail. I’ll open the next step as soon as delivery is confirmed.",quote:null};
+    setProposal(waiting);
+    setMessages([{role:"assistant",content:"I’m securely verifying and sending your message to Tanisha’s Gmail. I’ll confirm when the email provider accepts it."}]);
+    setChatError("");
+    setOpen(true);
     try {
       const turnstileToken=await freshToken();
       if(!turnstileToken) throw new Error("Security check could not complete. Please try again.");
@@ -134,7 +139,10 @@ export default function ProposalFlow() {
       setMessages([{role:"assistant",content:isPersonal?"🎉 Your request is sent to Tanisha! She will reply within 24 hours.":"Your message was sent successfully. "+p.reply}]);
       setEmailSent(data.emailSent===true);
     } catch(err) {
-      setError(err instanceof Error?err.message:"Your request could not be sent. Please try again.");
+      const message=err instanceof Error?err.message:"Your request could not be sent. Please try again.";
+      setError(message);
+      setChatError(message);
+      setMessages(current=>[...current,{role:"assistant",content:"I could not confirm email delivery, so I have not marked your message as sent. "+message}]);
       setToken("");
       if(widgetId.current) window.turnstile?.reset(widgetId.current);
     } finally {
@@ -206,7 +214,7 @@ export default function ProposalFlow() {
           <header className="proposal-dialog-header"><h2 id="proposal-title">{accepted?(accepted.priceCents===0?"Your demo is confirmed.":"Your automation is confirmed."):"Let’s scope your automation contract."}</h2><div className="proposal-header-actions"><button type="button" className="proposal-contract-trigger" aria-label="Open contract and price" title={proposal.quote&&!personalRequest?"Review contract and price":"Contract will be available when the scope is ready"} onClick={()=>setContractOpen(true)} disabled={!proposal.quote||personalRequest}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5.5V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M9 10h6M9 14h6"/></svg></button><button type="button" className="proposal-close" aria-label="Close proposal" onClick={()=>setOpen(false)}>×</button></div></header>
           <div className="proposal-dialog-body">
             
-            <div className="proposal-chat" aria-live="polite">{messages.map((item,i)=><div className={"proposal-message "+item.role} key={i}><span>{item.role==="assistant"?"AUTOMATE WITH TANISHA":(name.trim()||"YOU").toUpperCase()}</span><p>{item.content}</p></div>)}{analysisBusy?<div className="proposal-message assistant"><span>AUTOMATE WITH TANISHA</span><p>Reading your request and preparing the next question…</p></div>:null}{chatBusy?<div className="proposal-message assistant"><span>AUTOMATE WITH TANISHA</span><p>Reviewing your reply…</p></div>:null}</div>
+            <div className="proposal-chat" aria-live="polite">{messages.map((item,i)=><div className={"proposal-message "+item.role} key={i}><span>{item.role==="assistant"?"AUTOMATE WITH TANISHA":(name.trim()||"YOU").toUpperCase()}</span><p>{item.content}</p></div>)}{sending?<div className="proposal-message assistant"><span>AUTOMATE WITH TANISHA</span><p>Verifying and sending your message securely…</p></div>:null}{analysisBusy?<div className="proposal-message assistant"><span>AUTOMATE WITH TANISHA</span><p>Reading your request and preparing the next question…</p></div>:null}{chatBusy?<div className="proposal-message assistant"><span>AUTOMATE WITH TANISHA</span><p>Reviewing your reply…</p></div>:null}</div>
             {!accepted && !personalRequest && !chatLimitReached?<form className="proposal-chat-form" onSubmit={sendReply}><textarea rows={2} maxLength={1500} value={reply} onChange={e=>setReply(e.target.value)} onKeyDown={onChatKey} placeholder="Ask a question or add a detail…" /><button className="primary-button" type="submit" disabled={analysisBusy||chatBusy||!reply.trim()}>Send reply →</button></form>:null}
             {contractOpen && proposal.quote && !personalRequest?<div className="proposal-contract-backdrop" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setContractOpen(false);}}><section className="proposal-contract-card" role="dialog" aria-modal="true" aria-labelledby="proposal-contract-title"><button type="button" className="proposal-contract-dismiss" aria-label="Close contract" onClick={()=>setContractOpen(false)}>×</button><span className="detail-label">AUTOMATE WITH TANISHA · AGREEMENT</span><h3 id="proposal-contract-title">Your project contract</h3><div className="proposal-contract-price"><strong>{proposal.quote.priceCents===0?"FREE DEMO":"USD "+(proposal.quote.priceCents/100).toLocaleString("en-US")}</strong><span>{proposal.quote.priceCents===0?"5-day demo":"fixed-scope project fee"}</span></div><p className="proposal-contract-timeline">Estimated delivery: <strong>{proposal.quote.timelineDays} days</strong></p><div className="proposal-contract-scope"><strong>{proposal.title}</strong><p>{proposal.scope}</p>{proposal.deliverables.length?<ul>{proposal.deliverables.map((item,i)=><li key={i}>{item}</li>)}</ul>:null}</div><details className="proposal-contract-terms"><summary>Read agreement terms</summary><pre>{proposal.quote.terms}</pre></details><button className="primary-button proposal-accept-button" type="button" onClick={accept} disabled={acceptBusy||!!accepted}>{accepted?"Agreement recorded":acceptBusy?"Confirming…":"I agree"}</button><small>By selecting I agree, you confirm this scope, price and estimated timeline. No payment is taken now. The project start and required access are confirmed separately.</small></section></div>:null}
             {accepted?<div className="proposal-booking-confirmed"><strong>{accepted.priceCents===0?"🎉 Your demo is contracted.":"🎉 Your automation is contracted."}</strong><p>Reference: {accepted.id}</p><p>{emailSent?"Confirmation email sent.":"Your agreement is saved, but email delivery needs attention. Tanisha can follow up using the enquiry details."}</p></div>:null}
