@@ -119,7 +119,7 @@ async function cloudflareCompletion(messages: { role: "system" | "user" | "assis
     throw new Error("AI_NOT_CONFIGURED");
   }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 18000);
+  const timer = setTimeout(() => controller.abort(), 12000);
   try {
     const response = await fetch(
       "https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/v1/chat/completions",
@@ -159,14 +159,14 @@ export async function groq(messages: { role: "system" | "user" | "assistant"; co
     return cloudflareCompletion(messages, maxTokens);
   }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 18000);
+  const timer = setTimeout(() => controller.abort(), 12000);
   let fallbackAttempted = false;
   try {
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST", cache: "no-store", signal: controller.signal,
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "openai/gpt-oss-120b",
+        model: "openai/gpt-oss-20b",
         temperature: 0.15, max_tokens: maxTokens, response_format: { type: "json_object" }, messages
       })
     });
@@ -176,7 +176,7 @@ export async function groq(messages: { role: "system" | "user" | "assistant"; co
       return await cloudflareCompletion(messages, maxTokens);
     }
     if (!response.ok) {
-      console.error("[workmate-ai] Groq request failed", { status: response.status, model: "openai/gpt-oss-120b" });
+      console.error("[workmate-ai] Groq request failed", { status: response.status, model: "openai/gpt-oss-20b" });
       throw new Error("AI_UPSTREAM_FAILED");
     }
     const payload = await response.json() as { choices?: { message?: { content?: string } }[] };
