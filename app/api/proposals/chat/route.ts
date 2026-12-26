@@ -30,7 +30,9 @@ export async function POST(request:Request) {
     ]) as [unknown,{role:"user"|"assistant";content:string}[]];
     if(!append) return json({error:"Your message could not be saved. Please try again."},503);
     messageAccepted=true;
-    const history=(recentHistory||[]).reverse();
+    const priorHistory=(recentHistory||[]).reverse();
+    const last=priorHistory[priorHistory.length-1];
+    const history=last?.role==="user" && last.content===message ? priorHistory : [...priorHistory,{role:"user" as const,content:message}];
     const current=proposalRow.proposal||{};
     const locked=proposalRow.status==="quoted";
     const ai=await groq([
