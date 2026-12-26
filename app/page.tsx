@@ -172,7 +172,7 @@ export default function Home() {
       </section>
 
       <section className="closing-strip" id="contact">
-        <div><span className="eyebrow">YOUR BUSINESS, YOUR APPROVAL</span><h2>Automate the busywork.<br /><em>Keep the decisions.</em></h2></div>
+        <div className="closing-copy"><span className="eyebrow">A SMALLER WAY TO RUN THE BUSYWORK</span><h2>Tell me what is taking too much time in your business.</h2><p>I’ll map the workflow and send a <strong>free demo</strong> to your Gmail so you can see how the automation would work. If you like it, I can build a <strong>custom, production-ready automation</strong> for your business.</p><span className="closing-cta-line">Message me for a <em>free demo</em> or a <em>production-ready build.</em></span></div>
         <div className="closing-contact"><ProposalFlow /></div>
       </section>
 
