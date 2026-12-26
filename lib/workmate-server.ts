@@ -160,6 +160,7 @@ export async function groq(messages: { role: "system" | "user" | "assistant"; co
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 18000);
+  let fallbackAttempted = false;
   try {
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST", cache: "no-store", signal: controller.signal,
@@ -171,7 +172,8 @@ export async function groq(messages: { role: "system" | "user" | "assistant"; co
     });
     if (response.status === 429 || response.status >= 500) {
       console.warn("[workmate-ai] Groq unavailable; trying Cloudflare Workers AI fallback", { status: response.status });
-      return cloudflareCompletion(messages, maxTokens);
+      fallbackAttempted = true;
+      return await cloudflareCompletion(messages, maxTokens);
     }
     if (!response.ok) {
       console.error("[workmate-ai] Groq request failed", { status: response.status, model: "openai/gpt-oss-120b" });
@@ -185,9 +187,11 @@ export async function groq(messages: { role: "system" | "user" | "assistant"; co
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("AI_OUTPUT_INVALID");
     return parsed as Record<string, unknown>;
   } catch (error) {
+    if (fallbackAttempted) throw error;
     if (error instanceof Error && error.message !== "AI_OUTPUT_INVALID" && error.message !== "AI_UPSTREAM_FAILED") {
       console.warn("[workmate-ai] Groq transport failure; trying Cloudflare Workers AI fallback");
-      return cloudflareCompletion(messages, maxTokens);
+      fallbackAttempted = true;
+      return await cloudflareCompletion(messages, maxTokens);
     }
     throw error;
   } finally {
