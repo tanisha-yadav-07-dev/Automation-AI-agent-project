@@ -253,3 +253,37 @@ revoke all on function public.append_workmate_user_message(text,uuid,text) from 
 revoke all on function public.accept_workmate_proposal(text,text) from public,anon,authenticated;
 grant execute on function public.append_workmate_user_message(text,uuid,text) to service_role;
 grant execute on function public.accept_workmate_proposal(text,text) to service_role;
+
+
+-- Roll back a customer message if the AI provider fails, so transient outages
+-- do not consume the customer's follow-up allowance or leave a pending lock.
+create or replace function public.release_workmate_user_message(
+  p_session_hash text, p_request_id uuid
+) returns boolean
+language plpgsql security invoker set search_path = ''
+as $$
+declare
+  v_proposal public.workmate_proposals%rowtype;
+  v_deleted integer;
+begin
+  select * into v_proposal from public.workmate_proposals
+  where session_hash=p_session_hash for update;
+  if not found then return false; end if;
+
+  delete from public.workmate_messages
+  where proposal_id=v_proposal.id and request_id=p_request_id and role='user';
+  get diagnostics v_deleted = row_count;
+
+  if v_deleted > 0 then
+    update public.workmate_proposals
+    set message_count=greatest(1,message_count-1),
+        assistant_pending_until=null,updated_at=now()
+    where id=v_proposal.id;
+    return true;
+  end if;
+  return false;
+end;
+$$;
+
+revoke all on function public.release_workmate_user_message(text,uuid) from public,anon,authenticated;
+grant execute on function public.release_workmate_user_message(text,uuid) to service_role;
