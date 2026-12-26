@@ -13,7 +13,7 @@ create table if not exists public.workmate_proposals (
   assistant_pending_until timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  expires_at timestamptz not null default (now() + interval '24 hours')
+  expires_at timestamptz not null default (now() + interval '30 days')
 );
 alter table public.workmate_proposals add column if not exists assistant_pending_until timestamptz;
 create index if not exists workmate_proposals_expiry_idx on public.workmate_proposals (expires_at);
