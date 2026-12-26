@@ -1,6 +1,23 @@
 import { createHash, randomBytes } from "node:crypto";
 import nodemailer from "nodemailer";
 
+
+export const WORKMATE_AUTOMATIONS = [
+  { id: "01", title: "Instant quote & lead responder", description: "Turns an incoming customer enquiry into organised lead details, a suggested quote and a reply draft for owner approval.", bestFor: "Missed or slow replies to new leads, quote requests and booking enquiries." },
+  { id: "02", title: "Email-to-spreadsheet organiser", description: "Extracts customer names, contact details, addresses, requested services and notes from messy emails into clean spreadsheet-ready records; flags missing fields.", bestFor: "Manual copying of customer and job details from emails into spreadsheets or a CRM." },
+  { id: "03", title: "Smart review filter", description: "Reads customer feedback, identifies service issues, prepares a private owner alert and drafts a thoughtful response. Supports honest review requests without hiding or filtering criticism.", bestFor: "Understanding customer reviews, catching unhappy-customer issues early and preparing appropriate follow-up." },
+  { id: "04", title: "3-way supplier invoice matcher", description: "Compares supplier invoices with purchase orders and goods-received records; flags quantity or price variances and duplicate invoices before payment review.", bestFor: "Supplier overcharges, duplicate invoices and manual invoice reconciliation." },
+  { id: "05", title: "Email-to-job & materials dispatcher", description: "Turns an approved job request into a job pack, checks required materials against stock, suggests a team slot and prepares dispatch or supplier drafts for approval.", bestFor: "Turning approved customer work into coordinated jobs, stock checks and technician dispatch." },
+  { id: "06", title: "Revenue leak & margin auditor", description: "Cross-checks completed jobs, invoices, repeat-order timing and quoted versus logged labour to identify possible unbilled work, reorder gaps and margin risks for owner review.", bestFor: "Finding completed work not invoiced, late repeat orders and labour overruns that reduce job margins." }
+] as const;
+
+export function resolveAutomationId(candidate: unknown, customerText: string, fallback: unknown = null): string | null {
+  const explicit = customerText.match(/\\b0?([1-6])\\s*(?:st|nd|rd|th)?\\s*(?:card|automation|page|workflow)\\b/i)
+    || customerText.match(/\\b(?:automation|card|page|workflow)\\s*(?:number\\s*)?0?([1-6])\\b/i);
+  const value = explicit?.[1] ? explicit[1].padStart(2, "0") : candidate;
+  if (WORKMATE_AUTOMATIONS.some(item => item.id === value)) return value as string;
+  return WORKMATE_AUTOMATIONS.some(item => item.id === fallback) ? fallback as string : null;
+}
 export const SESSION_COOKIE = "wm_proposal_session";
 const SESSION_SECONDS = 60 * 60 * 24;
 
