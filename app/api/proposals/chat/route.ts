@@ -24,12 +24,14 @@ export async function POST(request:Request) {
     const proposalRow=rows?.[0];
     if(!proposalRow || new Date(proposalRow.expires_at).getTime()<=Date.now() || !["chatting","quoted"].includes(proposalRow.status)) return json({error:"This proposal is no longer available. Please start again."},410);
     const msgFilter=new URLSearchParams({select:"role,content,created_at",proposal_id:"eq."+proposalRow.id,order:"created_at.desc",limit:"24"});
-    const [append, recentHistory]=await Promise.all([
+    const [appendResult, historyResult]=await Promise.allSettled([
       db("rpc/append_workmate_user_message",{method:"POST",body:JSON.stringify({p_session_hash:sessionHash,p_request_id:requestId,p_content:message})}),
       db("workmate_messages?"+msgFilter.toString())
-    ]) as [unknown,{role:"user"|"assistant";content:string}[]];
-    if(!append) return json({error:"Your message could not be saved. Please try again."},503);
+    ]);
+    if(appendResult.status!=="fulfilled") throw appendResult.reason;
+    if(!appendResult.value) return json({error:"Your message could not be saved. Please try again."},503);
     messageAccepted=true;
+    const recentHistory=historyResult.status==="fulfilled" ? historyResult.value as {role:"user"|"assistant";content:string}[] : [];
     const priorHistory=(recentHistory||[]).reverse();
     const last=priorHistory[priorHistory.length-1];
     const history=last?.role==="user" && last.content===message ? priorHistory : [...priorHistory,{role:"user" as const,content:message}];
