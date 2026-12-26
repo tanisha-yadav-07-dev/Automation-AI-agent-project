@@ -112,9 +112,52 @@ export async function db(path: string, init: RequestInit = {}) {
   return body ? JSON.parse(body) as unknown : null;
 }
 
-export async function groq(messages: { role: "system" | "user" | "assistant"; content: string }[]) {
+async function cloudflareCompletion(messages: { role: "system" | "user" | "assistant"; content: string }[], maxTokens: number) {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
+  const apiToken = process.env.CLOUDFLARE_API_TOKEN?.trim();
+  if (!accountId || !apiToken || !/^[a-f0-9]{32}$/i.test(accountId)) {
+    throw new Error("AI_NOT_CONFIGURED");
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 18000);
+  try {
+    const response = await fetch(
+      "https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/v1/chat/completions",
+      {
+        method: "POST", cache: "no-store", signal: controller.signal,
+        headers: { Authorization: "Bearer " + apiToken, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "@cf/openai/gpt-oss-20b",
+          messages,
+          temperature: 0.15,
+          max_tokens: maxTokens,
+          response_format: { type: "json_object" },
+          stream: false
+        })
+      }
+    );
+    if (!response.ok) {
+      console.error("[workmate-ai] Cloudflare Workers AI request failed", { status: response.status });
+      throw new Error("AI_UPSTREAM_FAILED");
+    }
+    const payload = await response.json() as { choices?: { message?: { content?: string } }[] };
+    const raw = payload.choices?.[0]?.message?.content;
+    if (typeof raw !== "string" || raw.length > 12000) throw new Error("AI_OUTPUT_INVALID");
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw); } catch { throw new Error("AI_OUTPUT_INVALID"); }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("AI_OUTPUT_INVALID");
+    return parsed as Record<string, unknown>;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function groq(messages: { role: "system" | "user" | "assistant"; content: string }[], maxTokens = 900) {
   const key = process.env.GROQ_API_KEY;
-  if (!key) throw new Error("AI_NOT_CONFIGURED");
+  if (!key) {
+    console.warn("[workmate-ai] Groq key missing; trying Cloudflare Workers AI fallback");
+    return cloudflareCompletion(messages, maxTokens);
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 18000);
   try {
@@ -122,38 +165,35 @@ export async function groq(messages: { role: "system" | "user" | "assistant"; co
       method: "POST", cache: "no-store", signal: controller.signal,
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
       body: JSON.stringify({
-        // Pin a supported model; a stale GROQ_MODEL cannot route requests to a retired model.
         model: "openai/gpt-oss-120b",
-        temperature: 0.15, max_tokens: 900, response_format: { type: "json_object" }, messages
+        temperature: 0.15, max_tokens: maxTokens, response_format: { type: "json_object" }, messages
       })
     });
+    if (response.status === 429 || response.status >= 500) {
+      console.warn("[workmate-ai] Groq unavailable; trying Cloudflare Workers AI fallback", { status: response.status });
+      return cloudflareCompletion(messages, maxTokens);
+    }
     if (!response.ok) {
-      // Log provider status only; never log customer prompts, email addresses or credentials.
       console.error("[workmate-ai] Groq request failed", { status: response.status, model: "openai/gpt-oss-120b" });
       throw new Error("AI_UPSTREAM_FAILED");
     }
     const payload = await response.json() as { choices?: { message?: { content?: string } }[] };
     const raw = payload.choices?.[0]?.message?.content;
-    if (typeof raw !== "string" || raw.length > 12000) {
-      console.error("[workmate-ai] Groq returned missing or oversized content");
-      throw new Error("AI_OUTPUT_INVALID");
-    }
+    if (typeof raw !== "string" || raw.length > 12000) throw new Error("AI_OUTPUT_INVALID");
     let parsed: unknown;
-    try { parsed = JSON.parse(raw); }
-    catch {
-      console.error("[workmate-ai] Groq returned non-JSON content");
-      throw new Error("AI_OUTPUT_INVALID");
-    }
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      console.error("[workmate-ai] Groq returned a non-object JSON response");
-      throw new Error("AI_OUTPUT_INVALID");
-    }
+    try { parsed = JSON.parse(raw); } catch { throw new Error("AI_OUTPUT_INVALID"); }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("AI_OUTPUT_INVALID");
     return parsed as Record<string, unknown>;
+  } catch (error) {
+    if (error instanceof Error && error.message !== "AI_OUTPUT_INVALID" && error.message !== "AI_UPSTREAM_FAILED") {
+      console.warn("[workmate-ai] Groq transport failure; trying Cloudflare Workers AI fallback");
+      return cloudflareCompletion(messages, maxTokens);
+    }
+    throw error;
   } finally {
     clearTimeout(timer);
   }
 }
-
 export function safeText(value: unknown, max: number): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= max &&
     !/[\u0000-\u0008\u000B\u000C\u000D\u000E-\u001F]/.test(value);
