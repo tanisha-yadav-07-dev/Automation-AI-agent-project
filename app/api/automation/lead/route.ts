@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // Pin a currently supported production model so a stale GROQ_MODEL env var cannot break this demo.
 const MODEL = "openai/gpt-oss-120b";
 const WINDOW_MS = 60_000;
-const MAX_REQUESTS_PER_WINDOW = 4;
+const MAX_REQUESTS_PER_WINDOW = 3;
 const MAX_BUCKETS = 2_000;
 const requestBuckets = new Map<string, { count: number; reset: number }>();
 
