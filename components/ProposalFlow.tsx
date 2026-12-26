@@ -199,7 +199,7 @@ export default function ProposalFlow() {
             {chatLimitReached?<p className="contact-feedback error" role="alert">Message limit reached. This proposal chat has used all 50 follow-ups. To continue, email Tanisha at <a href="mailto:automate.with.tanisha@gmail.com">automate.with.tanisha@gmail.com</a>.</p>:null}{chatError && !chatLimitReached?<p className="contact-feedback error" role="alert">{chatError}</p>:null}
             {emailSent && !accepted?<p className="proposal-email-note">A receipt has also been sent to your email address.</p>:null}{!emailSent && !accepted?<p className="proposal-email-note">Your proposal is saved here, but the acknowledgement email could not be sent. You can continue in this chat.</p>:null}
           </div>
-          <footer className="proposal-dialog-footer"><span>Secure proposal session · Expires after 24 hours</span><button type="button" onClick={()=>setOpen(false)}>Close</button></footer>
+          <footer className="proposal-dialog-footer"><span>Private proposal session · Saved for 30 days</span><button type="button" onClick={()=>setOpen(false)}>Close</button></footer>
         </section>
       </div>:null}
     </div>
