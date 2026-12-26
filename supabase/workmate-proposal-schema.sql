@@ -8,7 +8,7 @@ create table if not exists public.workmate_proposals (
   initial_message text not null check (char_length(initial_message) between 5 and 3000),
   proposal jsonb not null default '{}'::jsonb,
   status text not null default 'chatting' check (status in ('chatting','quoted','accepted','expired')),
-  message_count integer not null default 1 check (message_count between 1 and 40),
+  message_count integer not null default 1 check (message_count between 1 and 31),
   last_user_message_at timestamptz not null default now(),
   assistant_pending_until timestamptz,
   created_at timestamptz not null default now(),
@@ -160,7 +160,7 @@ begin
     return jsonb_build_object('proposalId',v_proposal.id,'messageId',v_existing.id,'duplicate',true);
   end if;
 
-  if v_proposal.message_count >= 40 then raise exception 'Conversation limit reached'; end if;
+  if v_proposal.message_count >= 31 then raise exception 'Conversation limit reached'; end if;
   if v_proposal.assistant_pending_until is not null and v_proposal.assistant_pending_until > now() then
     raise exception 'Please wait for the assistant response';
   end if;
