@@ -643,3 +643,19 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
  .proposal-message p{font-size:13px}
  .proposal-chat-form{padding:9px 0 13px}
 }
+
+
+/* Workmate legal pages */
+.legal-page{width:min(100% - 40px,820px);margin:0 auto;padding:clamp(28px,6vw,64px) 0 80px;color:#26352d}
+.legal-back{display:inline-block;margin-bottom:34px;color:#087f6c;font-size:13px;font-weight:700;text-decoration:none}
+.legal-page>.eyebrow{color:#087f6c;font-size:11px;font-weight:800;letter-spacing:1.4px}
+.legal-page h1{margin:10px 0 8px;font:600 clamp(38px,7vw,58px)/1.05 'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;color:#087f6c}
+.legal-updated{margin:0 0 28px;color:#77847c;font-size:12px}
+.legal-page h2{margin:30px 0 9px;font:600 22px/1.2 'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;color:#26352d}
+.legal-page p,.legal-page li{font-size:14px;line-height:1.8;color:#536159}
+.legal-page ul{padding-left:22px}
+.legal-page a:not(.legal-back){color:#087f6c;overflow-wrap:anywhere}
+.legal-footnote{margin-top:38px;padding-top:18px;border-top:1px solid rgba(53,38,31,.14);font-size:12px!important}
+.footer nav{display:flex;gap:16px}
+.footer nav a{color:inherit;font-size:11px;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:650px){.legal-page{width:min(100% - 32px,820px)}.legal-page p,.legal-page li{font-size:13px}.footer{flex-wrap:wrap}.footer nav{width:100%}}
