@@ -42,7 +42,7 @@ export async function GET(request:Request) {
       }).toString()) as {id:string}[];
       awaitingEmailConfirmation=pending.length>0;
     }
-    return json({active:true,customerName:row.customer_name,proposal:{title:p.title,problem:p.problem,scope:p.scope,deliverables:p.deliverables,reply:p.reply,quote},messages,accepted,emailSent,awaitingEmailConfirmation});
+    return json({active:true,customerName:row.customer_name,proposal:{title:p.title,problem:p.problem,scope:p.scope,deliverables:p.deliverables,reply:p.reply,requestType:p.requestType,recommendedAutomationId:p.recommendedAutomationId,quote},messages,accepted,emailSent,awaitingEmailConfirmation});
   } catch {
     return json({error:"Your saved proposal could not be loaded."},503);
   }
