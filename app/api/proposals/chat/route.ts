@@ -1,5 +1,5 @@
 import { readJsonLimited } from "@/lib/read-json";
-import { db, getQuote, groq, hashSession, json, readSessionToken, safeText, sameOrigin, buildTerms, WORKMATE_AUTOMATIONS, resolveAutomationId, resolveCustomerChoice, deriveComplexity, hasQuoteMinimumDetails } from "@/lib/workmate-server";
+import { db, getQuote, groq, hashSession, json, readSessionToken, safeText, sameOrigin, buildTerms, WORKMATE_AUTOMATIONS, resolveAutomationId, resolveCustomerChoice, deriveComplexity, hasQuoteMinimumDetails, isUnsafeAutomationRequest } from "@/lib/workmate-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -71,12 +71,14 @@ export async function POST(request:Request) {
       const complexity=deriveComplexity(customerText);
       const deliverables=Array.isArray(ai.deliverables)?ai.deliverables.filter((v):v is string=>safeText(v,140)).slice(0,6):current.deliverables;
       const customerChoice=resolveCustomerChoice(message) || (current.customerChoice==="demo" || current.customerChoice==="build" ? current.customerChoice : null);
-      const requestType=customerChoice || (["personal","demo","build"].includes(String(ai.requestType))?String(ai.requestType):String(current.requestType||"personal"));
-      const recommendedAutomationId=resolveAutomationId(ai.recommendedAutomationId,message,current.recommendedAutomationId);
-      if(requestType==="personal") assistantReply="Your request has been sent to Tanisha. She will review it and reply within 24 hours.";
-      nextProposal={...current,title,scope,problem,complexity,deliverables,requestType,customerChoice,recommendedAutomationId,reply:assistantReply};
-      if(requestType==="build" && customerChoice && !hasQuoteMinimumDetails(customerText) && !locked) assistantReply += "\n\nBefore I can prepare a fixed production quote, please confirm the systems involved, the expected result, and which steps must wait for your approval.";
-      if(requestType!=="personal" && customerChoice && (requestType==="demo" || hasQuoteMinimumDetails(customerText)) && ai.readyToQuote===true && safeText(scope,1200) && Array.isArray(deliverables) && deliverables.length>=3) {
+      const unsafeRequest=isUnsafeAutomationRequest(customerText);
+      const modelRequestType=["personal","demo","build"].includes(String(ai.requestType))?String(ai.requestType):String(current.requestType||"personal");
+      const requestType=unsafeRequest || modelRequestType==="personal" ? "personal" : (customerChoice || modelRequestType);
+      if(unsafeRequest) assistantReply="I can’t help design an automation for credential theft, unauthorised access, covert monitoring, spam or suppressing genuine customer feedback. I can help redesign the workflow around consent, security and human approval.";
+      else if(requestType==="personal") assistantReply="Your request has been sent to Tanisha. She will review it and reply within 24 hours.";
+      else if(requestType==="build" && customerChoice && !hasQuoteMinimumDetails(customerText)) assistantReply += "\n\nBefore I can prepare a fixed production quote, please confirm the systems involved, the expected result, and which steps must wait for your approval.";
+      nextProposal={...current,title,scope,problem,complexity,deliverables,requestType,customerChoice:unsafeRequest?null:customerChoice,recommendedAutomationId,reply:assistantReply};
+      if(!unsafeRequest && !locked && requestType!=="personal" && customerChoice && (requestType==="demo" || hasQuoteMinimumDetails(customerText)) && ai.readyToQuote===true && safeText(scope,1200) && Array.isArray(deliverables) && deliverables.length>=3) {
         try {
           const price=getQuote(complexity,requestType==="demo");
           const terms=buildTerms(title,scope,price.priceCents/100,price.timelineDays);
