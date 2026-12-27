@@ -17,6 +17,7 @@ export default function PrivacyPage() {
       <ul>
         <li>Your name, email address and the business/workflow description you submit.</li>
         <li>Messages exchanged in the proposal assistant, the proposal scope, quote and any agreement acceptance record.</li>
+        <li>A short-lived, single-use confirmation-token hash and expiry timestamp when you request agreement confirmation by email. The raw token is sent only in the confirmation link and is not stored in the database.</li>
         <li>Basic technical and security data needed to protect the service, such as request metadata and Cloudflare Turnstile verification results.</li>
       </ul>
       <h2>Why it is used</h2>
