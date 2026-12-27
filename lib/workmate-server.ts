@@ -18,6 +18,18 @@ export function resolveAutomationId(candidate: unknown, customerText: string, fa
   if (WORKMATE_AUTOMATIONS.some(item => item.id === value)) return value as string;
   return WORKMATE_AUTOMATIONS.some(item => item.id === fallback) ? fallback as string : null;
 }
+
+/**
+ * A quote is not issued just because the model inferred a purchase intent.
+ * The customer must explicitly choose a free demo or a production build.
+ * This is a narrow deterministic check; ambiguous wording stays unquoted.
+ */
+export function resolveCustomerChoice(text: string): "demo" | "build" | null {
+  const demo = /\b(?:i|we)\s+(?:want|would like|need|prefer|choose)\s+(?:to see\s+)?(?:a\s+)?(?:free\s+)?demo\b|\bplease\s+(?:send|show|prepare)\s+(?:me\s+)?(?:a\s+)?free demo\b/i.test(text);
+  const build = /\b(?:i|we)\s+(?:want|would like|need|prefer|choose)\s+(?:you to\s+)?(?:build|create|implement|develop)\b|\b(?:i|we)\s+(?:want|would like|need|prefer|choose)\s+(?:a\s+)?(?:custom\s+)?(?:production(?:-ready)?|full|live)\s+(?:automation|build|implementation)\b|\b(?:i|we)\s+(?:want|would like|need|prefer|choose)\s+(?:a\s+)?custom build\b/i.test(text);
+  if (demo === build) return null;
+  return demo ? "demo" : "build";
+}
 export const SESSION_COOKIE = "wm_proposal_session";
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 
