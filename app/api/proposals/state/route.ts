@@ -27,9 +27,9 @@ export async function GET(request:Request) {
       const a=agreements?.[0];
       if(a) {
         accepted={id:a.id,project:a.automation_title,priceCents:a.price_cents,currency:a.currency,timelineDays:a.timeline_days};
-        const outboxFilter=new URLSearchParams({select:"id,status",agreement_id:"eq."+a.id,limit:"4"});
-        const outbox=await db("workmate_email_outbox?"+outboxFilter.toString()) as {id:string;status:string}[];
-        emailSent=outbox.length>0 && outbox.every(item=>item.status==="sent");
+        const outboxFilter=new URLSearchParams({select:"id,status,email_type",agreement_id:"eq."+a.id,limit:"4"});
+        const outbox=await db("workmate_email_outbox?"+outboxFilter.toString()) as {id:string;status:string;email_type:string}[];
+        emailSent=outbox.some(item=>item.email_type==="owner_notification" && item.status==="sent");
       }
     }
     const p=row.proposal||{};
