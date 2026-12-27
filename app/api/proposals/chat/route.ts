@@ -58,6 +58,7 @@ export async function POST(request:Request) {
     ],650);
     if(!safeText(ai.reply,900)) throw new Error("AI_OUTPUT_INVALID");
     let assistantReply=ai.reply.trim();
+    if(isUnsafeAutomationRequest(message)) assistantReply="I can’t help design an automation for credential theft, unauthorised access, covert monitoring, spam or suppressing genuine customer feedback. I can help redesign the workflow around consent, security and human approval.";
     let nextProposal:Record<string,unknown>={...current,reply:assistantReply};
     let quote:Record<string,unknown>|null=null;
     let nextStatus=proposalRow.status;
