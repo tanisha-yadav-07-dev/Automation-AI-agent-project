@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { readJsonLimited } from "@/lib/read-json";
 import { db, getQuote, groq, hashSession, json, newSessionToken, readSessionToken, safeText, sameOrigin, sendWorkmateEmail, sessionCookie, verifyTurnstile, buildTerms, WORKMATE_AUTOMATIONS, resolveAutomationId, resolveCustomerChoice, deriveComplexity, hasQuoteMinimumDetails, isUnsafeAutomationRequest, isHumanContactRequest, violatesAssistantBoundary } from "@/lib/workmate-server";
 
@@ -7,7 +8,9 @@ export const maxDuration = 60;
 
 async function allow(bucket:string,limit:number,windowSeconds:number):Promise<boolean|null> {
   try {
-    const key=hashSession("workmate-rate:"+bucket);
+    const secret=process.env.RATE_LIMIT_HMAC_SECRET?.trim()||process.env.TURNSTILE_SECRET_KEY?.trim();
+    if(!secret) return null;
+    const key=createHmac("sha256",secret).update("workmate-rate:"+bucket).digest("hex");
     const result=await db("rpc/workmate_allow_rate_limit",{method:"POST",body:JSON.stringify({
       p_bucket_key:key,p_limit:limit,p_window_seconds:windowSeconds
     })});
