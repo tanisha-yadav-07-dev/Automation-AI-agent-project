@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { NextResponse } from "next/server";
 import { readJsonLimited } from "@/lib/read-json";
 import { groq } from "@/lib/workmate-server";
@@ -8,10 +9,25 @@ export const dynamic = "force-dynamic";
 // llama-3.3-70b-versatile was shut down for Groq developer-tier usage on 2026-08-16.
 // Pin a currently supported production model so a stale GROQ_MODEL env var cannot break this demo.
 const MODEL = "openai/gpt-oss-120b";
-const WINDOW_MS = 60_000;
-const MAX_REQUESTS_PER_WINDOW = 3;
-const MAX_BUCKETS = 2_000;
-const requestBuckets = new Map<string, { count: number; reset: number }>();
+async function allow(bucket:string,limit:number,windowSeconds:number):Promise<boolean|null> {
+  try {
+    const secret=process.env.RATE_LIMIT_HMAC_SECRET?.trim()||process.env.TURNSTILE_SECRET_KEY?.trim();
+    if(!secret) return null;
+    const key=createHmac("sha256",secret).update("workmate-rate:"+bucket).digest("hex");
+    const result=await fetch(
+      (process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL||"").replace(/\\/$/,"")+"/rest/v1/rpc/workmate_allow_rate_limit",
+      {method:"POST",cache:"no-store",headers:{
+        "Content-Type":"application/json",
+        "apikey":process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY||"",
+        "Authorization":"Bearer "+(process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY||"")
+      },body:JSON.stringify({p_bucket_key:key,p_limit:limit,p_window_seconds:windowSeconds})}
+    );
+    if(!result.ok) return null;
+    return await result.json()===true;
+  } catch {
+    return null;
+  }
+}
 
 function fail(message: string, status: number) {
   return NextResponse.json({ error: message }, {
@@ -21,19 +37,6 @@ function fail(message: string, status: number) {
 function validText(value: unknown, max: number): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= max &&
     !/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(value);
-}
-function allowedRequest(ip: string): boolean {
-  const now = Date.now();
-  for (const [key, bucket] of requestBuckets) if (bucket.reset <= now) requestBuckets.delete(key);
-  const current = requestBuckets.get(ip);
-  if (!current) {
-    if (requestBuckets.size >= MAX_BUCKETS) return false;
-    requestBuckets.set(ip, { count: 1, reset: now + WINDOW_MS });
-    return true;
-  }
-  if (current.count >= MAX_REQUESTS_PER_WINDOW) return false;
-  current.count += 1;
-  return true;
 }
 async function verifyTurnstile(token: string, request: Request): Promise<"valid" | "invalid" | "configuration" | "unavailable"> {
   const secret = process.env.TURNSTILE_SECRET_KEY;
@@ -70,9 +73,10 @@ export async function POST(request: Request) {
   // Use the hosting edge's client-IP header; do not trust a client-supplied
   // x-forwarded-for chain as an identity signal.
   const ip = request.headers.get("x-real-ip");
-  if (!ip || ip.length > 64 || !allowedRequest(ip)) {
-    return fail("Too many requests. Please wait and try again.", 429);
-  }
+  if (!ip || ip.length > 64) return fail("Security checks could not validate this request.", 403);
+  const rateAllowed = await allow("automation-lead-ip:" + ip, 3, 60);
+  if (rateAllowed === null) return fail("Security checks are temporarily unavailable. Please retry shortly.", 503);
+  if (!rateAllowed) return fail("Too many requests. Please wait and try again.", 429);
 
   const parsed = await readJsonLimited(request, 6_144);
   if (!parsed.ok) return fail(parsed.error, parsed.status);
