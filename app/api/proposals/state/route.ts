@@ -35,7 +35,14 @@ export async function GET(request:Request) {
     const p=row.proposal||{};
     const quote=typeof p.priceCents==="number" && typeof p.timelineDays==="number" && typeof p.terms==="string"
       ? {priceCents:p.priceCents,currency:"USD" as const,timelineDays:p.timelineDays,terms:p.terms} : null;
-    return json({active:true,customerName:row.customer_name,proposal:{title:p.title,problem:p.problem,scope:p.scope,deliverables:p.deliverables,reply:p.reply,quote},messages,accepted,emailSent});
+    let awaitingEmailConfirmation=false;
+    if(row.status==="quoted") {
+      const pending=await db("workmate_acceptance_tokens?"+new URLSearchParams({
+        select:"id",proposal_id:"eq."+row.id,consumed_at:"is.null",expires_at:"gt."+new Date().toISOString(),limit:"1"
+      }).toString()) as {id:string}[];
+      awaitingEmailConfirmation=pending.length>0;
+    }
+    return json({active:true,customerName:row.customer_name,proposal:{title:p.title,problem:p.problem,scope:p.scope,deliverables:p.deliverables,reply:p.reply,quote},messages,accepted,emailSent,awaitingEmailConfirmation});
   } catch {
     return json({error:"Your saved proposal could not be loaded."},503);
   }
