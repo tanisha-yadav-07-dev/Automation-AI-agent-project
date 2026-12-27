@@ -1,5 +1,5 @@
 import { readJsonLimited } from "@/lib/read-json";
-import { db, getQuote, groq, hashSession, json, newSessionToken, readSessionToken, safeText, sameOrigin, sendWorkmateEmail, sessionCookie, verifyTurnstile, buildTerms, WORKMATE_AUTOMATIONS, resolveAutomationId } from "@/lib/workmate-server";
+import { db, getQuote, groq, hashSession, json, newSessionToken, readSessionToken, safeText, sameOrigin, sendWorkmateEmail, sessionCookie, verifyTurnstile, buildTerms, WORKMATE_AUTOMATIONS, resolveAutomationId, resolveCustomerChoice } from "@/lib/workmate-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,23 +53,27 @@ export async function POST(request:Request) {
     const title=safeText(analysis.title,90)?analysis.title.trim():"Business workflow automation";
     const problem=safeText(analysis.problem,500)?analysis.problem.trim():"";
     const scope=safeText(analysis.scope,1200)?analysis.scope.trim():"";
-    const complexity=["simple","connected","complex"].includes(String(analysis.complexity))?analysis.complexity as "simple"|"connected"|"complex":"connected";
+    const complexityValid=["simple","connected","complex"].includes(String(analysis.complexity));
+    const complexity=complexityValid?analysis.complexity as "simple"|"connected"|"complex":"connected";
     const deliverables=Array.isArray(analysis.deliverables)?analysis.deliverables.filter((v):v is string=>safeText(v,140)).slice(0,6):[];
-    if(!scope || deliverables.length<2 || !safeText(analysis.reply,700)) return json({error:"The assistant could not prepare a reliable proposal. Please try again."},502);
-    const requestType=["personal","demo","build"].includes(String(analysis.requestType))?String(analysis.requestType):"build";
+    if(!scope || deliverables.length<3 || !safeText(analysis.reply,700) ||
+       !["personal","demo","build"].includes(String(analysis.requestType)) ||
+       typeof analysis.readyToQuote!=="boolean" || !complexityValid) return json({error:"The assistant could not prepare a reliable proposal. Please try again."},502);
+    const customerChoice=resolveCustomerChoice(message);
+    const requestType=customerChoice || String(analysis.requestType);
     const ready=analysis.readyToQuote===true;
     const recommendedAutomationId=resolveAutomationId(analysis.recommendedAutomationId,message);
     let quote:ReturnType<typeof getQuote>|null=null;
     let assistantReply=analysis.reply.trim();
     const firstQuestion=safeText(analysis.clarifyingQuestion,300)?analysis.clarifyingQuestion.trim():"";
     if(firstQuestion && !assistantReply.toLowerCase().includes(firstQuestion.toLowerCase())) assistantReply += "\n\n"+firstQuestion;
-    if(ready && requestType!=="personal") {
+    if(ready && customerChoice && requestType!=="personal") {
       try { quote=getQuote(complexity,requestType==="demo"); }
       catch { assistantReply += " I have mapped the work, but the provider must confirm the project pricing before I can show a fixed quote. No booking has been made."; }
     }
     const terms=quote?buildTerms(title,scope,quote.priceCents/100,quote.timelineDays):"";
     const proposal={
-      title,problem,scope,deliverables,complexity,requestType,recommendedAutomationId,
+      title,problem,scope,deliverables,complexity,requestType,customerChoice,recommendedAutomationId,
       reply:assistantReply,
       clarifyingQuestion:safeText(analysis.clarifyingQuestion,300)?analysis.clarifyingQuestion.trim():"",
       ...(quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:{})
