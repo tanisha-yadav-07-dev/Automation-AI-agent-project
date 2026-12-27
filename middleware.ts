@@ -18,7 +18,7 @@ export function middleware(request: NextRequest) {
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
-    "media-src 'self' https://raw.githubusercontent.com",
+    "media-src 'self' https://cdn.jsdelivr.net https://raw.githubusercontent.com",
     "font-src 'self' data:",
     "connect-src 'self' https://challenges.cloudflare.com",
     "frame-src https://challenges.cloudflare.com",
