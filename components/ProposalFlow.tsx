@@ -11,7 +11,7 @@ const SITE_KEY=process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY||"";
 
 export default function ProposalFlow() {
   const [name,setName]=useState("");
-  const firstName=name.trim().split(/\\s+/)[0]||"there";
+  const firstName=name.trim().split(/\s+/)[0]||"there";
   const [email,setEmail]=useState("");
   const [message,setMessage]=useState("");
   const [sending,setSending]=useState(false);
