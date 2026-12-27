@@ -41,7 +41,7 @@ export async function POST(request:Request) {
       const cutoff=new Date(Date.now()-24*60*60*1000).toISOString();
       const recent=await db("workmate_proposals?"+new URLSearchParams({select:"id",customer_email:"eq."+email,created_at:"gt."+cutoff,limit:"3"}).toString()) as {id:string}[];
       if(recent.length>=3) return json({error:"This email address has reached the enquiry limit. Please try again tomorrow."},429);
-      await sendWorkmateEmail(owner,"New Workmate enquiry from "+name,"Name: "+name+"\nCustomer email: "+email+"\n\nOriginal message:\n"+message,undefined,email);
+      await sendWorkmateEmail(owner,"New Workmate enquiry from "+name,"Name: "+name+"\nCustomer email (not yet verified): "+email+"\n\nOriginal message:\n"+message);
       const intakeToken=newSessionToken();
       return json({success:true,intakeSent:true},200,{"Set-Cookie":sessionCookie(intakeToken)});
     } catch { return json({error:"We could not deliver your message to Tanisha's inbox. Please try again."},503); }
