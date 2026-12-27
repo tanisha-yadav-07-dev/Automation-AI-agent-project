@@ -1,3 +1,4 @@
+import Link from "next/link";
 import ProposalFlow from "@/components/ProposalFlow";
 
 const automations = [
@@ -32,7 +33,7 @@ export default function Home() {
   return (
     <main className="page-shell landing-page">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="Workmate home">workmate<span>.</span></a>
+        <Link className="brand" href="/" aria-label="Workmate home">workmate<span>.</span></Link>
         <a className="header-link" href="/dashboard">Open demo dashboard <Arrow /></a>
       </header>
 
@@ -101,7 +102,7 @@ export default function Home() {
               <div><span className="detail-label">WHAT IT DOES</span><p>Compares supplier bills with purchase orders and delivery records. Flags overcharges, quantity mismatches and duplicate invoices before payment.</p></div>
               <div><span className="detail-label">WHY IT MATTERS</span><p>Protects cash from supplier overbilling and double-payments before money leaves the business.</p></div>
             </div>
-            <div className="automation-bottom"><p><strong>Try the sample workflow</strong>Review three supplier bills and see which are ready to pay or need attention.</p><a className="outline-button" href="/automations/04">See how it works <Arrow /></a></div>
+            <div className="automation-bottom"><p><strong>Try the sample workflow</strong>Review three supplier bills and see which are ready to pay or need attention.</p><Link className="outline-button" href="/automations/04">See how it works <Arrow /></Link></div>
           </article>
           <article className="automation-card">
             <div className="automation-card-top"><span className="automation-number">05</span><span className="automation-tag automation-tag-featured">FEATURED · CONNECTED WORKFLOW</span></div>
@@ -110,7 +111,7 @@ export default function Home() {
               <div><span className="detail-label">WHAT IT DOES</span><p>Turns an approved job email into a job record, checks stock, suggests a suitable technician slot and prepares a supplier order and deposit invoice for approval.</p></div>
               <div><span className="detail-label">WHY IT MATTERS</span><p>Reduces admin and avoids wasted technician trips when the right parts are not available.</p></div>
             </div>
-            <div className="automation-bottom"><p><strong>Try the sample workflow</strong>Choose an approved job and review the job, stock and scheduling checks.</p><a className="outline-button" href="/automations/05">See how it works <Arrow /></a></div>
+            <div className="automation-bottom"><p><strong>Try the sample workflow</strong>Choose an approved job and review the job, stock and scheduling checks.</p><Link className="outline-button" href="/automations/05">See how it works <Arrow /></Link></div>
           </article>
           <article className="automation-card">
             <div className="automation-card-top"><span className="automation-number">06</span><span className="automation-tag">REVENUE &amp; RETENTION</span></div>
@@ -119,7 +120,7 @@ export default function Home() {
               <div><span className="detail-label">WHAT IT DOES</span><p>Compares calendar, customer and billing records to spot completed work that was never invoiced, overdue repeat orders and unquoted extra work.</p></div>
               <div><span className="detail-label">WHY IT MATTERS</span><p>Finds missed revenue and helps the owner follow up before valuable customer relationships fade.</p></div>
             </div>
-            <div className="automation-bottom"><p><strong>Try the sample workflow</strong>Scan sample business records and review the revenue issues it finds.</p><a className="outline-button" href="/automations/06">See how it works <Arrow /></a></div>
+            <div className="automation-bottom"><p><strong>Try the sample workflow</strong>Scan sample business records and review the revenue issues it finds.</p><Link className="outline-button" href="/automations/06">See how it works <Arrow /></Link></div>
           </article>
         </div>
       </section>
