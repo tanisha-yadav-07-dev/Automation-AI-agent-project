@@ -1,12 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function ConfirmAgreement({token}:{token:string}) {
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [confirmed,setConfirmed]=useState(false);
   const [emailSent,setEmailSent]=useState(false);
+  const [celebrating,setCelebrating]=useState(false);
+  useEffect(()=>{
+    if(!confirmed) return;
+    setCelebrating(true);
+    const timer=window.setTimeout(()=>setCelebrating(false),30000);
+    return ()=>window.clearTimeout(timer);
+  },[confirmed]);
   const valid=/^[a-f0-9]{64}$/i.test(token);
 
   async function confirm() {
@@ -29,6 +36,8 @@ export default function ConfirmAgreement({token}:{token:string}) {
   }
 
   return (
+    <>
+    {celebrating?<div className="proposal-fireworks" aria-hidden="true">{Array.from({length:28},(_,i)=><span key={i} style={{left:((i*37)%100)+"%",top:((i*61)%75)+"%"}}>✦</span>)}</div>:null}
     <section className="agreement-confirm-card" aria-live="polite">
       <span className="eyebrow">AUTOMATE WITH TANISHA · WORKMATE</span>
       {confirmed ? <>
@@ -46,5 +55,6 @@ export default function ConfirmAgreement({token}:{token:string}) {
         <p className="agreement-confirm-note">If you did not request this email, close this page. No agreement will be accepted.</p>
       </>}
     </section>
+    </>
   );
 }
