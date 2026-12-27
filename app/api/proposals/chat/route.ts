@@ -72,6 +72,7 @@ export async function POST(request:Request) {
       const complexity=deriveComplexity(customerText);
       const deliverables=Array.isArray(ai.deliverables)?ai.deliverables.filter((v):v is string=>safeText(v,140)).slice(0,6):current.deliverables;
       const customerChoice=resolveCustomerChoice(message) || (current.customerChoice==="demo" || current.customerChoice==="build" ? current.customerChoice : null);
+      const recommendedAutomationId=resolveAutomationId(ai.recommendedAutomationId,message,current.recommendedAutomationId);
       const unsafeRequest=isUnsafeAutomationRequest(customerText);
       const modelRequestType=["personal","demo","build"].includes(String(ai.requestType))?String(ai.requestType):String(current.requestType||"personal");
       const requestType=unsafeRequest || modelRequestType==="personal" ? "personal" : (customerChoice || modelRequestType);
