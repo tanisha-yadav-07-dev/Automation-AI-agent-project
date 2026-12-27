@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readJsonLimited } from "@/lib/read-json";
-import { db, hashSession, json, newSessionToken, readSessionToken, sameOrigin, safeText, sendWorkmateEmail } from "@/lib/workmate-server";
+import { db, hashSession, json, newSessionToken, readSessionToken, sameOrigin, sendWorkmateEmail } from "@/lib/workmate-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,29 +26,19 @@ export async function POST(request:Request) {
       return json({error:"This proposal is no longer available for confirmation."},409);
     }
 
-    const recentCutoff=new Date(Date.now()-10*60*1000).toISOString();
-    const recent=await db("workmate_acceptance_tokens?"+new URLSearchParams({
-      select:"id",proposal_id:"eq."+proposal.id,created_at:"gt."+recentCutoff,limit:"3"
-    }).toString()) as {id:string}[];
-    if(recent.length>=3) return json({error:"A confirmation email was sent recently. Check your inbox or wait before requesting another."},429);
-
     const site=new URL(process.env.NEXT_PUBLIC_SITE_URL?.trim() || new URL(request.url).origin);
     if(process.env.NODE_ENV==="production" && site.protocol!=="https:") {
       return json({error:"The secure confirmation link is not configured correctly. Please contact Tanisha."},503);
     }
 
-    // Only one unexpired link remains valid for a proposal. Tokens are random,
-    // stored as SHA-256 hashes, single-use and short-lived.
-    await db("workmate_acceptance_tokens?proposal_id=eq."+encodeURIComponent(proposal.id)+"&consumed_at=is.null",{
-      method:"PATCH",headers:{"Prefer":"return=minimal"},
-      body:JSON.stringify({consumed_at:new Date().toISOString()})
-    });
+    // The database serializes token issuance against this proposal row,
+    // invalidates older links and enforces the resend cooldown atomically.
     const rawToken=newSessionToken();
     const tokenHash=hashSession(rawToken);
     const expiresAt=new Date(Date.now()+30*60*1000).toISOString();
-    await db("workmate_acceptance_tokens",{
-      method:"POST",headers:{"Prefer":"return=minimal"},
-      body:JSON.stringify({proposal_id:proposal.id,token_hash:tokenHash,expires_at:expiresAt})
+    await db("rpc/issue_workmate_acceptance_token",{
+      method:"POST",
+      body:JSON.stringify({p_session_hash:sessionHash,p_token_hash:tokenHash,p_expires_at:expiresAt})
     });
 
     site.pathname="/confirm-agreement";
