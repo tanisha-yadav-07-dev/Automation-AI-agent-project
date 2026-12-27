@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export default function ConfirmAgreement() {
@@ -52,7 +53,7 @@ export default function ConfirmAgreement() {
         <h1>Agreement confirmed.</h1>
         <p>Your email confirmation is complete. The agreement is now recorded. {emailSent?"Tanisha has been notified.":"Tanisha’s notification email needs delivery attention."}</p>
         <p className="agreement-confirm-note">Your original email contains the agreement copy. No additional customer email is sent after confirmation.</p>
-        <a className="primary-button" href="/">Return to Workmate</a>
+        <Link className="primary-button" href="/">Return to Workmate</Link>
       </> : <>
         <h1>Confirm your agreement</h1>
         <p>You are confirming the Workmate proposal associated with this email. Press the button below only if you agree to the scope, price and terms shown in the email.</p>
