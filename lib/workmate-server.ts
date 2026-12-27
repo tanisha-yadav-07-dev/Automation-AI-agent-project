@@ -225,7 +225,7 @@ async function cloudflareCompletion(messages: { role: "system" | "user" | "assis
 }
 
 export async function groq(messages: { role: "system" | "user" | "assistant"; content: string }[], maxTokens = 900) {
-  const key = process.env.GROQ_API_KEY;
+  const key = process.env.GROQ_API_KEY?.trim();
   if (!key) {
     console.warn("[workmate-ai] Groq key missing; trying Cloudflare Workers AI fallback");
     return cloudflareCompletion(messages, maxTokens);
@@ -242,7 +242,9 @@ export async function groq(messages: { role: "system" | "user" | "assistant"; co
         temperature: 0.15, max_tokens: maxTokens, response_format: { type: "json_object" }, messages
       })
     });
-    if (response.status === 429 || response.status >= 500) {
+    // Keep Groq primary, but fail over when its account, model or capacity is unavailable.
+    // A malformed request (400) remains a hard failure instead of being hidden.
+    if ([401, 402, 403, 404, 408, 409, 429].includes(response.status) || response.status >= 500) {
       console.warn("[workmate-ai] Groq unavailable; trying Cloudflare Workers AI fallback", { status: response.status });
       fallbackAttempted = true;
       return await cloudflareCompletion(messages, maxTokens);
