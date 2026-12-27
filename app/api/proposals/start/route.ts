@@ -11,7 +11,7 @@ function allow(ip:string) {
   for(const [key,value] of buckets) if(value.reset<=now) buckets.delete(key);
   const current=buckets.get(ip);
   if(!current) { if(buckets.size>=1500) return false; buckets.set(ip,{count:1,reset:now+10*60*1000}); return true; }
-  if(current.count>=3) return false;
+  if(current.count>=6) return false;
   current.count+=1; return true;
 }
 
@@ -24,7 +24,8 @@ export async function POST(request:Request) {
   const body=parsed.value as Record<string,unknown>;
   if(body.phase!=="intake" && body.phase!=="analyze") return json({error:"Invalid request phase."},400);
   const phase=body.phase;
-  if(phase==="intake" && (!ip || ip.length>64 || !allow(ip))) return json({error:"Please wait before sending another request."},429);
+  // Count both intake and analysis calls so a replayed analysis request cannot burn unlimited model tokens.
+  if(!ip || ip.length>64 || !allow(ip)) return json({error:"Please wait before sending another request."},429);
   if(typeof body.website==="string" && body.website.trim()) return json({success:true,accepted:true});
   const name=typeof body.name==="string" ? body.name.trim() : "";
   const email=typeof body.email==="string" ? body.email.trim().toLowerCase() : "";
