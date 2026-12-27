@@ -22,7 +22,8 @@ export async function POST(request:Request) {
   if(!parsed.ok) return json({error:parsed.error},parsed.status);
   if(!parsed.value || typeof parsed.value!=="object" || Array.isArray(parsed.value)) return json({error:"Invalid request."},400);
   const body=parsed.value as Record<string,unknown>;
-  const phase=body.phase==="intake"?"intake":"analyze";
+  if(body.phase!=="intake" && body.phase!=="analyze") return json({error:"Invalid request phase."},400);
+  const phase=body.phase;
   if(phase==="intake" && (!ip || ip.length>64 || !allow(ip))) return json({error:"Please wait before sending another request."},429);
   if(typeof body.website==="string" && body.website.trim()) return json({success:true,accepted:true});
   const name=typeof body.name==="string" ? body.name.trim() : "";
