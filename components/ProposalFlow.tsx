@@ -11,6 +11,7 @@ const SITE_KEY=process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY||"";
 
 export default function ProposalFlow() {
   const [name,setName]=useState("");
+  const firstName=name.trim().split(/\\s+/)[0]||"there";
   const [email,setEmail]=useState("");
   const [message,setMessage]=useState("");
   const [sending,setSending]=useState(false);
@@ -80,6 +81,7 @@ export default function ProposalFlow() {
       .then(response=>response.ok?response.json():null)
       .then(data=>{
         if(!active || startingRef.current || !data?.active || !data.proposal || typeof data.proposal.title!=="string") return;
+        if(typeof data.customerName==="string") setName(data.customerName);
         setProposal(data.proposal as Proposal);
         setMessages(Array.isArray(data.messages)?data.messages as ChatMessage[]:[]);
         setAccepted(data.accepted||null);
@@ -121,7 +123,7 @@ export default function ProposalFlow() {
       const waiting:Proposal={title:"Your message has been sent",problem:"Tanisha has received your original message by email.",scope:"Workmate is now reading your request and preparing the right follow-up questions.",deliverables:[],reply:"Your message was sent to Tanisha. I’m reviewing what you need now.",quote:null};
       setPersonalRequest(false);
       setProposal(waiting);
-      setMessages([{role:"assistant",content:"Your message was sent to Tanisha’s Gmail. I’m reading your request now and will ask only the details needed to understand the workflow."}]);
+      setMessages([{role:"assistant",content:`Hi ${firstName} — your message was sent to Tanisha’s Gmail. I’m reading your request and will ask only the details needed to understand your workflow.`}]);
       setOpen(true);
       setMessage("");
       setToken("");
@@ -139,7 +141,7 @@ export default function ProposalFlow() {
       setProposal(p);
       const isPersonal=p.requestType==="personal";
       setPersonalRequest(isPersonal);
-      setMessages([{role:"assistant",content:isPersonal?"🎉 Your request is sent to Tanisha! She will reply within 24 hours.":"Your message was sent successfully. "+p.reply}]);
+      setMessages([{role:"assistant",content:isPersonal?`🎉 ${firstName}, your request is with Tanisha. She will reply within 24 hours.`:`Thanks, ${firstName}. ${p.reply}`}]);
       setEmailSent(data.emailSent===true);
     } catch(err) {
       const message=err instanceof Error?err.message:"Your request could not be sent. Please try again.";
@@ -217,7 +219,7 @@ export default function ProposalFlow() {
       {celebrating?<div className="proposal-fireworks" aria-hidden="true">{Array.from({length:28},(_,i)=><span key={i} style={{left:`${(i*37)%100}%`,top:`${(i*61)%75}%`,animationDelay:`-${(i%7)*.4}s`}}>✦</span>)}</div>:null}
       {open && proposal?<div className="proposal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
         <section className="proposal-dialog" role="dialog" aria-modal="true" aria-labelledby="proposal-title">
-          <header className="proposal-dialog-header"><h2 id="proposal-title">{accepted?(accepted.priceCents===0?"Your demo is confirmed.":"Your automation is confirmed."):"Let’s scope your automation contract."}</h2><div className="proposal-header-actions"><button type="button" className="proposal-contract-trigger" aria-label="Open built contract" aria-expanded={contractOpen} aria-controls="proposal-contract-panel" title="Open your contract" onClick={()=>setContractOpen(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5.5V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M9 10h6M9 14h6"/></svg></button><button type="button" className="proposal-close" aria-label="Close proposal" onClick={()=>setOpen(false)}>×</button></div></header>
+          <header className="proposal-dialog-header"><h2 id="proposal-title">{accepted?(accepted.priceCents===0?"Your demo is confirmed.":"Your automation is confirmed."):`Let’s scope your automation, ${firstName}.`}</h2><div className="proposal-header-actions"><button type="button" className="proposal-contract-trigger" aria-label="Open built contract" aria-expanded={contractOpen} aria-controls="proposal-contract-panel" title="Open your contract" onClick={()=>setContractOpen(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5.5V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M9 10h6M9 14h6"/></svg></button><button type="button" className="proposal-close" aria-label="Close proposal" onClick={()=>setOpen(false)}>×</button></div></header>
           <div className="proposal-dialog-body">
             
             <div className="proposal-chat" aria-live="polite">{messages.map((item,i)=><div className={"proposal-message "+item.role} key={i}><span>{item.role==="assistant"?"AUTOMATE WITH TANISHA":(name.trim()||"YOU").toUpperCase()}</span><p>{item.content}</p></div>)}{sending?<div className="proposal-message assistant"><span>AUTOMATE WITH TANISHA</span><p>Verifying and sending your message securely…</p></div>:null}{analysisBusy?<div className="proposal-message assistant"><span>AUTOMATE WITH TANISHA</span><p>Reading your request and preparing the next question…</p></div>:null}{chatBusy?<div className="proposal-message assistant"><span>AUTOMATE WITH TANISHA</span><p>Reviewing your reply…</p></div>:null}</div>
