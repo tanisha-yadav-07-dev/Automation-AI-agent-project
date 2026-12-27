@@ -30,6 +30,33 @@ export function resolveCustomerChoice(text: string): "demo" | "build" | null {
   if (demo === build) return null;
   return demo ? "demo" : "build";
 }
+
+/** Determine the minimum implementation tier from customer-supplied requirements, never from model-selected pricing metadata. */
+export function deriveComplexity(customerText: string): "simple" | "connected" | "complex" {
+  const categories = [
+    /\b(email|gmail|outlook|inbox)\b/i,
+    /\b(calendar|booking|scheduling|availability)\b/i,
+    /\b(spreadsheet|google sheets|sheets|excel|csv)\b/i,
+    /\b(crm|hubspot|salesforce)\b/i,
+    /\b(accounting|quickbooks|xero|invoice|billing|payment|stripe|bank)\b/i,
+    /\b(inventory|stock|warehouse|dispatch|purchase order)\b/i,
+    /\b(slack|microsoft teams|whatsapp|sms|telegram)\b/i,
+    /\b(api|webhook|database|erp|job management)\b/i,
+  ];
+  const integrations = categories.reduce((count, pattern) => count + Number(pattern.test(customerText)), 0);
+  if (/\b(payment|payroll|banking|medical|healthcare|patient|financial records|credit card|money transfer)\b/i.test(customerText) || integrations >= 4) return "complex";
+  if (integrations >= 2) return "connected";
+  return "simple";
+}
+
+/** Require customer-stated workflow, system, action and approval boundary before issuing a paid fixed quote. */
+export function hasQuoteMinimumDetails(customerText: string): boolean {
+  const hasTrigger = /\b(when|after|before|once|if|whenever|every time)\b/i.test(customerText);
+  const hasSystem = /\b(email|gmail|outlook|calendar|booking|spreadsheet|sheets|excel|crm|hubspot|salesforce|accounting|quickbooks|xero|invoice|billing|payment|inventory|stock|warehouse|slack|teams|whatsapp|sms|api|webhook|database|erp|job management)\b/i.test(customerText);
+  const hasAction = /\b(create|send|prepare|update|sync|match|flag|capture|notify|draft|route|schedule|check|organise|organize|track|compare|classify)\b/i.test(customerText);
+  const hasApprovalBoundary = /\b(approve|approval|owner|review|confirm|human|before sending|before payment|manual|draft)\b/i.test(customerText);
+  return hasTrigger && hasSystem && hasAction && hasApprovalBoundary;
+}
 export const SESSION_COOKIE = "wm_proposal_session";
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 
