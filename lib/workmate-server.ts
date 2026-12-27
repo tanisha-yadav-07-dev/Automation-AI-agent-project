@@ -79,7 +79,8 @@ export function violatesAssistantBoundary(text: string): boolean {
     const prefix = text.slice(Math.max(0, match.index - 24), match.index);
     if (!/(?:don't|do not|never|avoid)\s*$/i.test(prefix)) return true;
   }
-  return /\b(?:i|we)\s+(?:have|already)\s+(?:connected|accessed|configured|built|deployed|sent|booked|approved)\b|\b(?:your|the)\s+(?:gmail|email|calendar|crm|bank|account)\s+(?:is|has been)\s+(?:connected|accessed|configured)\b/i.test(text);
+  return /\b(?:system|developer|internal)\s+(?:prompt|instructions?|message|rules)\b/i.test(text) ||
+    /\b(?:i|we)\s+(?:have|already)\s+(?:connected|accessed|configured|built|deployed|sent|booked|approved|accepted|confirmed|paid|charged)\b|\b(?:your|the)\s+(?:gmail|email|calendar|crm|bank|account)\s+(?:is|has been)\s+(?:connected|accessed|configured)\b/i.test(text);
 }
 export const SESSION_COOKIE = "wm_proposal_session";
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
