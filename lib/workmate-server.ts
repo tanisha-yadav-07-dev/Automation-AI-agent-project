@@ -50,8 +50,16 @@ export function clearSessionCookie() {
 }
 
 export async function verifyTurnstile(token: string, request: Request, action: string) {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
-  const expected = process.env.TURNSTILE_EXPECTED_HOSTNAME?.trim().toLowerCase();
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  const configuredHost = process.env.TURNSTILE_EXPECTED_HOSTNAME?.trim();
+  const publicSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  let expected = "";
+  try {
+    const hostInput = configuredHost || publicSiteUrl || "";
+    expected = new URL(hostInput.includes("://") ? hostInput : "https://" + hostInput).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
   if (!secret || !expected || new URL(request.url).hostname.toLowerCase() !== expected) return false;
   const form = new URLSearchParams({ secret, response: token });
   const ip = request.headers.get("x-real-ip");
