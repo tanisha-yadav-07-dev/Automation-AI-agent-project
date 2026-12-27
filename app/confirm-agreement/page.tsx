@@ -1,3 +1,4 @@
+import Link from "next/link";
 import ConfirmAgreement from "@/components/ConfirmAgreement";
 
 export const metadata = {
@@ -8,7 +9,7 @@ export const metadata = {
 export default function ConfirmAgreementPage() {
   return (
     <main className="legal-page">
-      <a className="legal-back" href="/">← Workmate home</a>
+      <Link className="legal-back" href="/">← Workmate home</Link>
       <ConfirmAgreement/>
     </main>
   );
