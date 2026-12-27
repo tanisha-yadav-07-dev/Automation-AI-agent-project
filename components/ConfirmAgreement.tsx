@@ -2,12 +2,20 @@
 
 import { useEffect, useState } from "react";
 
-export default function ConfirmAgreement({token}:{token:string}) {
+export default function ConfirmAgreement() {
+  const [token,setToken]=useState("");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [confirmed,setConfirmed]=useState(false);
   const [emailSent,setEmailSent]=useState(false);
   const [celebrating,setCelebrating]=useState(false);
+  useEffect(()=>{
+    const fragment=new URLSearchParams(window.location.hash.slice(1));
+    const value=fragment.get("token")||"";
+    setToken(value);
+    // Remove the bearer token from the visible address bar immediately.
+    window.history.replaceState(null,"",window.location.pathname+window.location.search);
+  },[]);
   useEffect(()=>{
     if(!confirmed) return;
     setCelebrating(true);
