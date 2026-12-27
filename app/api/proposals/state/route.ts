@@ -13,8 +13,8 @@ export async function GET(request:Request) {
   if(!token) return json({active:false},200);
   try {
     const sessionHash=hashSession(token);
-    const filter=new URLSearchParams({select:"id,proposal,status,expires_at",session_hash:"eq."+sessionHash,limit:"1"});
-    const rows=await db("workmate_proposals?"+filter.toString()) as {id:string;proposal:Record<string,unknown>;status:string;expires_at:string}[];
+    const filter=new URLSearchParams({select:"id,customer_name,proposal,status,expires_at",session_hash:"eq."+sessionHash,limit:"1"});
+    const rows=await db("workmate_proposals?"+filter.toString()) as {id:string;customer_name:string;proposal:Record<string,unknown>;status:string;expires_at:string}[];
     const row=rows?.[0];
     if(!row || new Date(row.expires_at).getTime()<=Date.now()) return json({active:false},200);
     const msgFilter=new URLSearchParams({select:"role,content",proposal_id:"eq."+row.id,order:"created_at.asc",limit:"80"});
@@ -35,7 +35,7 @@ export async function GET(request:Request) {
     const p=row.proposal||{};
     const quote=typeof p.priceCents==="number" && typeof p.timelineDays==="number" && typeof p.terms==="string"
       ? {priceCents:p.priceCents,currency:"USD" as const,timelineDays:p.timelineDays,terms:p.terms} : null;
-    return json({active:true,proposal:{title:p.title,problem:p.problem,scope:p.scope,deliverables:p.deliverables,reply:p.reply,quote},messages,accepted,emailSent});
+    return json({active:true,customerName:row.customer_name,proposal:{title:p.title,problem:p.problem,scope:p.scope,deliverables:p.deliverables,reply:p.reply,quote},messages,accepted,emailSent});
   } catch {
     return json({error:"Your saved proposal could not be loaded."},503);
   }
