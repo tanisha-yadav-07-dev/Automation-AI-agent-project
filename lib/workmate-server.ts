@@ -24,6 +24,12 @@ export function resolveAutomationId(candidate: unknown, customerText: string, fa
  * The customer must explicitly choose a free demo or a production build.
  * This is a narrow deterministic check; ambiguous wording stays unquoted.
  */
+export function isHumanContactRequest(text: string): boolean {
+  return /\b(?:i|we)\s+(?:want|would like|need|prefer)\s+to\s+(?:talk|speak|chat|call)\s+(?:to|with)\s+(?:tanisha|the owner|a human|a person)\b/i.test(text)
+    || /\b(?:talk|speak|chat|call|contact|reach)\s+(?:tanisha|the owner|a human|a person)\b/i.test(text)
+    || /\b(?:tanisha|the owner)\b.{0,40}\b(?:call|contact|speak|talk|chat)\s+(?:me|us)?\b/i.test(text);
+}
+
 export function resolveCustomerChoice(text: string): "demo" | "build" | null {
   const negatesDemo = /\b(?:not\s+(?:a\s+)?|don't\s+(?:want\s+)?(?:a\s+)?|do not\s+(?:want\s+)?(?:a\s+)?|never\s+(?:a\s+)?)(?:free\s+)?demo\b/i.test(text);
   const negatesBuild = /\b(?:not\s+(?:a\s+)?|don't\s+(?:want\s+)?(?:a\s+)?|do not\s+(?:want\s+)?(?:a\s+)?|never\s+(?:a\s+)?)(?:production|full|custom)\s+build\b/i.test(text);
