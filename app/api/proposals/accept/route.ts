@@ -1,68 +1,79 @@
+import { randomUUID } from "node:crypto";
 import { readJsonLimited } from "@/lib/read-json";
-import { db, hashSession, json, readSessionToken, sameOrigin, sendWorkmateEmail } from "@/lib/workmate-server";
+import { db, hashSession, json, newSessionToken, readSessionToken, sameOrigin, safeText, sendWorkmateEmail } from "@/lib/workmate-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
-
-function escapeHtml(value:string) { return value.replace(/[&<>"]/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[char]||char)); }
+export const maxDuration = 30;
 
 export async function POST(request:Request) {
   if(!sameOrigin(request)) return json({error:"Request origin rejected."},403);
-  const token=readSessionToken(request);
-  if(!token) return json({error:"Your proposal session has expired. Please start again."},401);
+  const session=readSessionToken(request);
+  if(!session) return json({error:"Your proposal session has expired. Please start again."},401);
   const parsed=await readJsonLimited(request,512);
-  if(!parsed.ok || !parsed.value || typeof parsed.value!=="object" || Array.isArray(parsed.value) || (parsed.value as Record<string,unknown>).agreementText!=="I agree") return json({error:"Type I agree to confirm the agreement."},400);
+  if(!parsed.ok || !parsed.value || typeof parsed.value!=="object" || Array.isArray(parsed.value) || (parsed.value as Record<string,unknown>).agreementText!=="I agree") {
+    return json({error:"Type I agree to request the email confirmation link."},400);
+  }
 
-  let agreement:Record<string,unknown>;
   try {
-    const owner=process.env.OWNER_EMAIL?.trim()||"automate.with.tanisha@gmail.com";
-    const ownerEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner)?owner.toLowerCase():"";
-    agreement=await db("rpc/accept_workmate_proposal",{method:"POST",body:JSON.stringify({p_session_hash:hashSession(token),p_owner_email:ownerEmail})}) as Record<string,unknown>;
-    if(!agreement || typeof agreement.id!=="string" || typeof agreement.customer_email!=="string") return json({error:"The agreement could not be confirmed."},409);
+    const sessionHash=hashSession(session);
+    const rows=await db("workmate_proposals?"+new URLSearchParams({
+      select:"id,customer_name,customer_email,proposal,status,expires_at",
+      session_hash:"eq."+sessionHash,limit:"1"
+    }).toString()) as {id:string;customer_name:string;customer_email:string;proposal:Record<string,unknown>;status:string;expires_at:string}[];
+    const proposal=rows?.[0];
+    if(!proposal || proposal.status!=="quoted" || new Date(proposal.expires_at).getTime()<=Date.now()) {
+      return json({error:"This proposal is no longer available for confirmation."},409);
+    }
+
+    const recentCutoff=new Date(Date.now()-10*60*1000).toISOString();
+    const recent=await db("workmate_acceptance_tokens?"+new URLSearchParams({
+      select:"id",proposal_id:"eq."+proposal.id,created_at:"gt."+recentCutoff,limit:"3"
+    }).toString()) as {id:string}[];
+    if(recent.length>=3) return json({error:"A confirmation email was sent recently. Check your inbox or wait before requesting another."},429);
+
+    const site=new URL(process.env.NEXT_PUBLIC_SITE_URL?.trim() || new URL(request.url).origin);
+    if(process.env.NODE_ENV==="production" && site.protocol!=="https:") {
+      return json({error:"The secure confirmation link is not configured correctly. Please contact Tanisha."},503);
+    }
+
+    // Only one unexpired link remains valid for a proposal. Tokens are random,
+    // stored as SHA-256 hashes, single-use and short-lived.
+    await db("workmate_acceptance_tokens?proposal_id=eq."+encodeURIComponent(proposal.id)+"&consumed_at=is.null",{
+      method:"PATCH",headers:{"Prefer":"return=minimal"},
+      body:JSON.stringify({consumed_at:new Date().toISOString()})
+    });
+    const rawToken=newSessionToken();
+    const tokenHash=hashSession(rawToken);
+    const expiresAt=new Date(Date.now()+30*60*1000).toISOString();
+    await db("workmate_acceptance_tokens",{
+      method:"POST",headers:{"Prefer":"return=minimal"},
+      body:JSON.stringify({proposal_id:proposal.id,token_hash:tokenHash,expires_at:expiresAt})
+    });
+
+    site.pathname="/confirm-agreement";
+    site.search="";
+    site.hash="";
+    site.searchParams.set("token",rawToken);
+    const project=typeof proposal.proposal.title==="string"?proposal.proposal.title:"Workmate automation";
+    const price=Number(proposal.proposal.priceCents)/100;
+    const days=Number(proposal.proposal.timelineDays);
+    const currency=typeof proposal.proposal.currency==="string"?proposal.proposal.currency:"USD";
+    const message="Hi "+proposal.customer_name+",\n\nYou asked to confirm this Workmate proposal. Open the secure link below and press Confirm agreement to complete acceptance. Opening the link alone does not accept anything.\n\nProject: "+project+"\nFee: "+currency+" "+price.toLocaleString("en-US")+"\nEstimated delivery: "+days+" days\n\nConfirm agreement (link expires in 30 minutes):\n"+site.toString()+"\n\nIf you did not request this, ignore this email. No agreement is accepted until you confirm on the secure page.\n\nWorkmate";
+    try {
+      await sendWorkmateEmail(proposal.customer_email,"Confirm your Workmate agreement",message);
+    } catch {
+      await db("workmate_acceptance_tokens?token_hash=eq."+tokenHash,{
+        method:"PATCH",headers:{"Prefer":"return=minimal"},
+        body:JSON.stringify({consumed_at:new Date().toISOString()})
+      }).catch(()=>null);
+      return json({error:"We could not send the confirmation email. No agreement has been accepted. Please try again later."},503);
+    }
+
+    return json({success:true,awaitingEmailConfirmation:true,emailSent:true,requestId:randomUUID()});
   } catch(error) {
     const code=error instanceof Error?error.message:"";
-    if(code==="DATABASE_NOT_CONFIGURED") return json({error:"Booking storage is not configured yet. No agreement was recorded."},503);
-    return json({error:"The agreement could not be confirmed. No confirmation was returned by the booking service."},409);
+    if(code==="DATABASE_NOT_CONFIGURED") return json({error:"Proposal storage is not configured. No agreement has been accepted."},503);
+    return json({error:"The confirmation email could not be prepared. No agreement has been accepted."},503);
   }
-
-  let emailSent=true;
-  try {
-    const id=String(agreement.id);
-    const claimed=await db("rpc/claim_workmate_email_outbox",{method:"POST",body:JSON.stringify({p_agreement_id:id})}) as {id:string;recipient:string;email_type:string;attempts:number}[];
-    await Promise.all((claimed||[]).map(async item=>{
-      const isCustomer=item.email_type==="customer_confirmation";
-      const price=Number(agreement.price_cents)/100;
-      const currency=String(agreement.currency||"USD");
-      const title=String(agreement.automation_title||"Automation project");
-      const body=isCustomer
-        ? "Your Workmate project agreement has been accepted.\n\nProject: "+title+"\nAgreed one-time fee: "+currency+" "+price.toLocaleString("en-US")+"\nEstimated delivery: "+String(agreement.timeline_days)+" days after requirements and access are ready and the start is confirmed.\n\nScope:\n"+String(agreement.scope)+"\n\nDeliverables:\n"+(Array.isArray(agreement.deliverables)?agreement.deliverables.map(String).map(v=>"- "+v).join("\n"):"")+
-          "\n\nTerms:\n"+String(agreement.terms)+"\n\nYour on-website acceptance is recorded. Email replies do not accept, change or cancel this agreement. Work begins only after the provider confirms the start date and required access. No payment was taken by this acceptance.\n\nWorkmate"
-        : "A customer accepted a Workmate project proposal.\n\nCustomer: "+String(agreement.customer_name)+" ("+String(agreement.customer_email)+")\nProject: "+title+"\nFee: "+currency+" "+price.toLocaleString("en-US")+"\nTimeline: "+String(agreement.timeline_days)+" days\nAgreement ID: "+id+"\n\nScope:\n"+String(agreement.scope);
-      try {
-        const safeTitle=escapeHtml(title);
-        const safeScope=escapeHtml(String(agreement.scope));
-        const safeTerms=escapeHtml(String(agreement.terms)).replace(/\n/g,"<br>");
-        const safeDeliverables=Array.isArray(agreement.deliverables)?agreement.deliverables.map(v=>"<li>"+escapeHtml(String(v))+"</li>").join(""):"";
-        const html="<div style='margin:0;padding:32px 12px;background:#f2f8f4;font-family:Arial,sans-serif;color:#26352d'><div style='max-width:620px;margin:auto;padding:28px;border:1px solid #cce5d5;border-radius:18px;background:#fff;box-shadow:0 12px 36px rgba(8,127,108,.12)'><p style='margin:0 0 10px;color:#087f6c;font-size:11px;font-weight:bold;letter-spacing:1.5px'>AUTOMATE WITH TANISHA</p><h1 style='margin:0 0 18px;color:#087f6c;font-size:26px'>"+(isCustomer?"Your agreement is confirmed":"A customer accepted an agreement")+"</h1><div style='padding:18px;border:1px solid #cce5d5;border-radius:12px;background:#f6fcf8'><p style='margin:0 0 8px;color:#66756c;font-size:11px'>PROJECT</p><h2 style='margin:0 0 16px;font-size:20px'>"+safeTitle+"</h2><p><strong>Fee:</strong> "+escapeHtml(currency)+" "+price.toLocaleString("en-US")+"</p><p><strong>Estimated delivery:</strong> "+escapeHtml(String(agreement.timeline_days))+" days after requirements and access are ready and the start is confirmed.</p><p><strong>Scope:</strong><br>"+safeScope+"</p><ul>"+safeDeliverables+"</ul></div><h3 style='margin:22px 0 8px'>Agreement terms</h3><div style='font-size:13px;line-height:1.7;color:#526057'>"+safeTerms+"</div><p style='margin:24px 0 0;color:#6c7b72;font-size:11px'>On-website acceptance recorded. Email replies do not accept, change or cancel this agreement. Work begins only after the start date and required access are confirmed. No payment was taken by this acceptance.</p></div></div>";
-        await sendWorkmateEmail(item.recipient,isCustomer?"Automation agreement confirmed":"Automation booking accepted",body,html);
-        await db("workmate_email_outbox?id=eq."+encodeURIComponent(item.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({status:"sent",sent_at:new Date().toISOString(),claimed_at:null})});
-      } catch {
-        await db("workmate_email_outbox?id=eq."+encodeURIComponent(item.id),{method:"PATCH",headers:{"Prefer":"return=minimal"},body:JSON.stringify({status:"pending",claimed_at:null})}).catch(()=>null);
-      }
-    }));
-    const allFilter=new URLSearchParams({select:"status",agreement_id:"eq."+id,limit:"4"});
-    const allOutbox=await db("workmate_email_outbox?"+allFilter.toString()) as {status:string}[];
-    emailSent=allOutbox.length>0 && allOutbox.every(item=>item.status==="sent");
-  } catch {
-    // Booking has already committed in the database. Never report it as rejected
-    // merely because email delivery or outbox inspection failed.
-    emailSent=false;
-  }
-
-  return json({success:true,bookingConfirmed:true,emailSent,agreement:{
-    id:String(agreement.id),project:String(agreement.automation_title||"Automation project"),
-    priceCents:Number(agreement.price_cents),currency:String(agreement.currency||"USD"),
-    timelineDays:Number(agreement.timeline_days)
-  }});
 }
