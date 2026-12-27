@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 type WorkflowId = "invoice" | "matching" | "operations";
 type RunResult = {
@@ -86,7 +87,7 @@ export default function Dashboard() {
   return (
     <main className="page-shell">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="Workmate home">workmate<span>.</span></a>
+        <Link className="brand" href="/" aria-label="Workmate home">workmate<span>.</span></Link>
         <span className="demo-pill"><i /> Sample workspace</span>
       </header>
 
