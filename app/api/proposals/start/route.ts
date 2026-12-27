@@ -41,7 +41,7 @@ export async function POST(request:Request) {
       const cutoff=new Date(Date.now()-24*60*60*1000).toISOString();
       const recent=await db("workmate_proposals?"+new URLSearchParams({select:"id",customer_email:"eq."+email,created_at:"gt."+cutoff,limit:"3"}).toString()) as {id:string}[];
       if(recent.length>=3) return json({error:"This email address has reached the enquiry limit. Please try again tomorrow."},429);
-      await sendWorkmateEmail(owner,"New Workmate enquiry from "+name,"Name: "+name+"\nCustomer Gmail: "+email+"\n\nOriginal message:\n"+message);
+      await sendWorkmateEmail(owner,"New Workmate enquiry from "+name,"Name: "+name+"\nCustomer email: "+email+"\n\nOriginal message:\n"+message,undefined,email);
       const intakeToken=newSessionToken();
       return json({success:true,intakeSent:true},200,{"Set-Cookie":sessionCookie(intakeToken)});
     } catch { return json({error:"We could not deliver your message to Tanisha's inbox. Please try again."},503); }
@@ -97,8 +97,12 @@ export async function POST(request:Request) {
       p_initial_message:message,p_proposal:proposal,p_status:quote?"quoted":"chatting"
     })}) as {id?:string};
     if(!created?.id) throw new Error("DATABASE_INSERT_FAILED");
-    const customerEmailSent=await sendWorkmateEmail(email,"We received your Workmate automation request",
-      "Hi "+name+",\n\nWe have received your request. Your Workmate proposal conversation is open in the browser where you submitted it. You can continue there to clarify the workflow and review a written quote before deciding.\n\nNo booking has been made and no payment has been taken.\n\nWorkmate").then(()=>true).catch(()=>false);
+    // Only personal enquiries receive an acknowledgement at this stage.
+    // Demo/build customers receive their agreement email after acceptance.
+    const customerEmailSent=requestType==="personal"
+      ? await sendWorkmateEmail(email,"Tanisha received your message",
+          "Hi "+name+",\n\nTanisha has received your message and will reply within 24 hours.\n\nNo automation agreement has been created and no payment has been taken.\n\nWorkmate").then(()=>true).catch(()=>false)
+      : false;
     return json({success:true,proposal:{title,problem,scope,deliverables,reply:proposal.reply,recommendedAutomationId,quote:quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:null,requestType},emailSent:customerEmailSent},200);
   } catch(error) {
     const code=error instanceof Error?error.message:"";
