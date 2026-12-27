@@ -57,6 +57,17 @@ export function hasQuoteMinimumDetails(customerText: string): boolean {
   const hasApprovalBoundary = /\b(approve|approval|owner|review|confirm|human|before sending|before payment|manual|draft)\b/i.test(customerText);
   return hasTrigger && hasSystem && hasAction && hasApprovalBoundary;
 }
+
+/** Refuse high-risk automation requests before any proposal or quote can be created. */
+export function isUnsafeAutomationRequest(text: string): boolean {
+  return [
+    /\b(phishing|credential theft|steal passwords|harvest credentials|keylogger|ransomware|malware|botnet|spyware)\b/i,
+    /\b(bypass|evade|disable)\b.{0,60}\b(authentication|login|security|rate limit|captcha|turnstile|access control)\b/i,
+    /\b(?:scrape|collect|track|record|monitor)\b.{0,70}\b(?:without consent|secretly|covertly|private messages|passwords|credentials|location)\b/i,
+    /\b(?:hide|suppress|filter out|delete|bury)\b.{0,60}\b(?:negative|bad|critical)\b.{0,30}\b(?:reviews|feedback)\b/i,
+    /\b(?:bulk unsolicited|mass unsolicited|spam)\b.{0,60}\b(?:email|message|sms|customers)\b/i,
+  ].some(pattern => pattern.test(text));
+}
 export const SESSION_COOKIE = "wm_proposal_session";
 const SESSION_SECONDS = 60 * 60 * 24 * 30;
 
