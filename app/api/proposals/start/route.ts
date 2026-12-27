@@ -70,7 +70,7 @@ export async function POST(request:Request) {
       })}) as {id?:string};
       if(!created?.id) throw new Error("DATABASE_INSERT_FAILED");
       const customerEmailSent=await sendWorkmateEmail(email,"Tanisha received your message",
-        "Hi "+name+",\\n\\nTanisha has received your message and will reply within 24 hours.\\n\\nNo automation agreement has been created and no payment has been taken.\\n\\nWorkmate").then(()=>true).catch(()=>false);
+        "Hi "+name+",\n\nTanisha has received your message and will reply within 24 hours.\n\nNo automation agreement has been created and no payment has been taken.\n\nWorkmate").then(()=>true).catch(()=>false);
       return json({success:true,proposal:{title:personalProposal.title,problem:personalProposal.problem,scope:personalProposal.scope,deliverables:personalProposal.deliverables,reply:personalProposal.reply,recommendedAutomationId:null,quote:null,requestType:"personal"},emailSent:customerEmailSent},200);
     }
     const analysis=await groq([
