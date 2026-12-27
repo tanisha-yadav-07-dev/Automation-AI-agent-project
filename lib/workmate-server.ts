@@ -297,7 +297,7 @@ export function buildTerms(title: string, scope: string, priceDollars: number, d
   ].join("\n\n");
 }
 
-export async function sendWorkmateEmail(to: string, subject: string, textBody: string, htmlBody?: string) {
+export async function sendWorkmateEmail(to: string, subject: string, textBody: string, htmlBody?: string, replyTo?: string) {
   const host = process.env.SMTP_HOST || "smtp.gmail.com";
   const port = Number(process.env.SMTP_PORT || "465");
   const user = process.env.SMTP_USER || process.env.GMAIL_USER;
@@ -311,6 +311,7 @@ export async function sendWorkmateEmail(to: string, subject: string, textBody: s
   try {
     await transporter.sendMail({
       from, to, subject, text: textBody, ...(htmlBody ? { html: htmlBody } : {}),
+      ...(replyTo && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyTo) ? { replyTo: replyTo.trim().toLowerCase() } : {}),
       headers: { "X-Auto-Response-Suppress": "All" }
     });
   } finally {
