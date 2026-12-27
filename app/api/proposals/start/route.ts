@@ -5,12 +5,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-async function allow(bucket:string,limit:number,windowSeconds:number) {
-  const key=hashSession("workmate-rate:"+bucket);
-  const result=await db("rpc/workmate_allow_rate_limit",{method:"POST",body:JSON.stringify({
-    p_bucket_key:key,p_limit:limit,p_window_seconds:windowSeconds
-  })});
-  return result===true;
+async function allow(bucket:string,limit:number,windowSeconds:number):Promise<boolean|null> {
+  try {
+    const key=hashSession("workmate-rate:"+bucket);
+    const result=await db("rpc/workmate_allow_rate_limit",{method:"POST",body:JSON.stringify({
+      p_bucket_key:key,p_limit:limit,p_window_seconds:windowSeconds
+    })});
+    return result===true;
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(request:Request) {
@@ -24,7 +28,9 @@ export async function POST(request:Request) {
   const phase=body.phase;
   // Count both intake and analysis calls so a replayed analysis request cannot burn unlimited model tokens.
   if(!ip || ip.length>64) return json({error:"Security checks could not validate this request. Please refresh and try again."},403);
-  if(!await allow("ip:"+ip,8,600)) return json({error:"Please wait before sending another request."},429);
+  const ipAllowed=await allow("ip:"+ip,8,600);
+  if(ipAllowed===null) return json({error:"Security checks are temporarily unavailable. Please try again shortly."},503);
+  if(!ipAllowed) return json({error:"Please wait before sending another request."},429);
   if(typeof body.website==="string" && body.website.trim()) return json({success:true,accepted:true});
   const name=typeof body.name==="string" ? body.name.trim() : "";
   const email=typeof body.email==="string" ? body.email.trim().toLowerCase() : "";
@@ -34,7 +40,9 @@ export async function POST(request:Request) {
      !safeText(message,3000) || message.length<5) return json({error:"Enter a valid email and a message of at least five characters."},400);
   if(phase==="intake") {
     if(!safeText(token,2048) || !await verifyTurnstile(token,request,"workmate_proposal")) return json({error:"Security verification failed. Refresh and try again."},403);
-    if(!await allow("email:"+email,3,86400)) return json({error:"This email address has reached the enquiry limit. Please try again tomorrow."},429);
+    const emailAllowed=await allow("email:"+email,3,86400);
+    if(emailAllowed===null) return json({error:"Security checks are temporarily unavailable. Please try again shortly."},503);
+    if(!emailAllowed) return json({error:"This email address has reached the enquiry limit. Please try again tomorrow."},429);
     const owner=process.env.OWNER_EMAIL?.trim()||"automate.with.tanisha@gmail.com";
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner)) return json({error:"The enquiry inbox is not configured. Please try again later."},503);
     try {
