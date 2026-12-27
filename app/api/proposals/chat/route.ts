@@ -1,9 +1,24 @@
+import { createHmac } from "node:crypto";
 import { readJsonLimited } from "@/lib/read-json";
 import { db, getQuote, groq, hashSession, json, readSessionToken, safeText, sameOrigin, buildTerms, WORKMATE_AUTOMATIONS, resolveAutomationId, resolveCustomerChoice, deriveComplexity, hasQuoteMinimumDetails, isUnsafeAutomationRequest, violatesAssistantBoundary } from "@/lib/workmate-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+async function allow(bucket:string,limit:number,windowSeconds:number):Promise<boolean|null> {
+  try {
+    const secret=process.env.RATE_LIMIT_HMAC_SECRET?.trim()||process.env.TURNSTILE_SECRET_KEY?.trim();
+    if(!secret) return null;
+    const key=createHmac("sha256",secret).update("workmate-rate:"+bucket).digest("hex");
+    const result=await db("rpc/workmate_allow_rate_limit",{method:"POST",body:JSON.stringify({
+      p_bucket_key:key,p_limit:limit,p_window_seconds:windowSeconds
+    })});
+    return result===true;
+  } catch {
+    return null;
+  }
+}
 
 export async function POST(request:Request) {
   if(!sameOrigin(request)) return json({error:"Request origin rejected."},403);
@@ -17,6 +32,16 @@ export async function POST(request:Request) {
   const requestId=typeof body.requestId==="string"?body.requestId:"";
   if(!safeText(message,1500) || message.length<1 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) return json({error:"Enter a message and try again."},400);
   const sessionHash=hashSession(token);
+  // Protect the model-backed follow-up endpoint independently of the intake form.
+  // The shared database limiter is atomic across serverless instances and fails closed.
+  const ip=request.headers.get("x-real-ip");
+  if(!ip || ip.length>64) return json({error:"Security checks could not validate this request. Please refresh and try again."},403);
+  const ipAllowed=await allow("chat-ip:"+ip,20,600);
+  if(ipAllowed===null) return json({error:"Security checks are temporarily unavailable. Please try again shortly."},503);
+  if(!ipAllowed) return json({error:"Please wait before sending another message."},429);
+  const sessionAllowed=await allow("chat-session:"+sessionHash,1,3);
+  if(sessionAllowed===null) return json({error:"Security checks are temporarily unavailable. Please try again shortly."},503);
+  if(!sessionAllowed) return json({error:"Please wait a few seconds before sending another message."},429);
   let messageAccepted=false;
   try {
     const filter=new URLSearchParams({select:"id,customer_name,customer_email,initial_message,proposal,status,expires_at,message_count",session_hash:"eq."+sessionHash,limit:"1"});
