@@ -16,7 +16,7 @@ export async function POST(request:Request) {
 
   let agreement:Record<string,unknown>;
   try {
-    const owner=process.env.OWNER_EMAIL?.trim()||"";
+    const owner=process.env.OWNER_EMAIL?.trim()||"automate.with.tanisha@gmail.com";
     const ownerEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner)?owner.toLowerCase():"";
     agreement=await db("rpc/accept_workmate_proposal",{method:"POST",body:JSON.stringify({p_session_hash:hashSession(token),p_owner_email:ownerEmail})}) as Record<string,unknown>;
     if(!agreement || typeof agreement.id!=="string" || typeof agreement.customer_email!=="string") return json({error:"The agreement could not be confirmed."},409);
