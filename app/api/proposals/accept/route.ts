@@ -44,7 +44,9 @@ export async function POST(request:Request) {
     site.pathname="/confirm-agreement";
     site.search="";
     site.hash="";
-    site.searchParams.set("token",rawToken);
+    // Keep the bearer token in the URL fragment so it is not sent in the
+    // HTTP request line, referrer headers or ordinary server access logs.
+    site.hash="token="+encodeURIComponent(rawToken);
     const project=typeof proposal.proposal.title==="string"?proposal.proposal.title:"Workmate automation";
     const price=Number(proposal.proposal.priceCents)/100;
     const days=Number(proposal.proposal.timelineDays);
