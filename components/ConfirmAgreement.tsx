@@ -42,8 +42,8 @@ export default function ConfirmAgreement({token}:{token:string}) {
       <span className="eyebrow">AUTOMATE WITH TANISHA · WORKMATE</span>
       {confirmed ? <>
         <h1>Agreement confirmed.</h1>
-        <p>Your email confirmation is complete. The agreement is now recorded and Tanisha has been notified.</p>
-        <p className="agreement-confirm-note">{emailSent?"A copy of the agreement has been sent to your inbox.":"The agreement is recorded. The confirmation emails need delivery attention; Tanisha has the booking details."}</p>
+        <p>Your email confirmation is complete. The agreement is now recorded. {emailSent?"Tanisha has been notified.":"Tanisha’s notification email needs delivery attention."}</p>
+        <p className="agreement-confirm-note">Your original email contains the agreement copy. No additional customer email is sent after confirmation.</p>
         <a className="primary-button" href="/">Return to Workmate</a>
       </> : <>
         <h1>Confirm your agreement</h1>
