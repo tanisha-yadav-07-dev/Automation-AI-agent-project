@@ -18,7 +18,7 @@ export default function PrivacyPage() {
         <li>Your name, email address and the business/workflow description you submit.</li>
         <li>Messages exchanged in the proposal assistant, the proposal scope, quote and any agreement acceptance record.</li>
         <li>A short-lived, single-use confirmation-token hash and expiry timestamp when you request agreement confirmation by email. The raw token is sent only in the confirmation link and is not stored in the database.</li>
-        <li>Basic technical and security data needed to protect the service, including Cloudflare Turnstile verification results and short-lived, hashed rate-limit identifiers. Rate-limit records are used to enforce submission limits and are not stored as raw IP addresses or email addresses in the rate-limit table.</li>
+        <li>Basic technical and security data needed to protect the service, including Cloudflare Turnstile verification results and short-lived, keyed-HMAC rate-limit identifiers. Rate-limit records are used to enforce submission limits and are not stored as raw IP addresses or email addresses in the rate-limit table.</li>
       </ul>
       <h2>Why it is used</h2>
       <p>Information is used to receive and respond to enquiries, prepare a draft workflow proposal, calculate a server-defined quote, keep the proposal conversation available, record an on-site acceptance and send relevant service emails. It is not used to let the AI access your accounts or perform actions in your business systems.</p>
