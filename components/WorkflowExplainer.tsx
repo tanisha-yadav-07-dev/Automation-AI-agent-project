@@ -39,8 +39,10 @@ const flows:Record<string,Flow>={
 {title:"Quoted and actual time are compared",copy:"Crew hours are checked against the agreed scope to reveal possible unbilled extras.",node:"Quoted 4h · Logged 7h",status:"SCOPE VARIANCE"},
 {title:"You review the action list",copy:"Each finding includes its evidence and a suggested next step. You decide what is valid.",node:"Evidence → Owner review → Action",status:"AWAITING YOU"}]}
 };
-const videoUrl="https://raw.githubusercontent.com/tanisha-yadav-07-dev/Automation-AI-agent-project/main/Lead%20saved%20in%205%20seconds%20(online-video-cutter.com).mp4";
-const reviewVideoUrl="https://raw.githubusercontent.com/tanisha-yadav-07-dev/Automation-AI-agent-project/main/Customer%20check-in%20after%20every%20job%20(online-video-cutter.com).mp4";
+const videoUrl="https://cdn.jsdelivr.net/gh/tanisha-yadav-07-dev/Automation-AI-agent-project@16d23a7bc1461e3a8598cd49bab83e10c50a71f8/Lead%20saved%20in%205%20seconds%20(online-video-cutter.com).mp4";
+const videoFallbackUrl="https://raw.githubusercontent.com/tanisha-yadav-07-dev/Automation-AI-agent-project/16d23a7bc1461e3a8598cd49bab83e10c50a71f8/Lead%20saved%20in%205%20seconds%20(online-video-cutter.com).mp4";
+const reviewVideoUrl="https://cdn.jsdelivr.net/gh/tanisha-yadav-07-dev/Automation-AI-agent-project@16d23a7bc1461e3a8598cd49bab83e10c50a71f8/Customer%20check-in%20after%20every%20job%20(online-video-cutter.com).mp4";
+const reviewVideoFallbackUrl="https://raw.githubusercontent.com/tanisha-yadav-07-dev/Automation-AI-agent-project/16d23a7bc1461e3a8598cd49bab83e10c50a71f8/Customer%20check-in%20after%20every%20job%20(online-video-cutter.com).mp4";
 export default function WorkflowExplainer({number}:{number:string}){
  const flow=flows[number];const [active,setActive]=useState(0);const track=useRef<HTMLElement>(null);const pin=useRef<HTMLDivElement>(null);
  const pinned=()=>!!pin.current&&getComputedStyle(pin.current).position==="sticky";
@@ -53,9 +55,9 @@ export default function WorkflowExplainer({number}:{number:string}){
  },[number]);
  const select=(index:number)=>{const el=track.current;if(!el||!pin.current||!pinned()){setActive(index);return}const total=number==="06"?5:4;const distance=el.offsetHeight-pin.current.offsetHeight;const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;window.scrollTo({top:window.scrollY+el.getBoundingClientRect().top+distance*(index+.5)/total,behavior:reduced?"instant":"smooth"})};
  if(!flow)return null;
- if(number==="01")return <section className="business-explainer lead-video-only" aria-label="Lead responder demonstration"><video className="workflow-demo-video lead-demo-video" src={videoUrl} autoPlay muted loop playsInline preload="auto" aria-label="Workmate lead responder demonstration"/></section>;
+ if(number==="01")return <section className="business-explainer lead-video-only" aria-label="Lead responder demonstration"><video className="workflow-demo-video lead-demo-video" autoPlay muted loop playsInline preload="auto" aria-label="Workmate lead responder demonstration"><source src={videoUrl} type="video/mp4"/><source src={videoFallbackUrl} type="video/mp4"/></video></section>;
  if(number==="03")return <section className="review-video-only" aria-label="Customer feedback automation video">
-  <video className="review-demo-video" src={reviewVideoUrl} autoPlay muted loop playsInline preload="metadata" controls aria-label="Customer check-in after every job"/>
+  <video className="review-demo-video" autoPlay muted loop playsInline preload="metadata" controls aria-label="Customer check-in after every job"><source src={reviewVideoUrl} type="video/mp4"/><source src={reviewVideoFallbackUrl} type="video/mp4"/></video>
   <p className="review-video-copy">Turn happy customers into honest public reviews, and turn unhappy feedback into a chance to put things right. Spot concerns early, respond personally and improve the next customer’s experience—without hiding or filtering genuine criticism.</p>
  </section>;
  if(number==="02"){
