@@ -235,7 +235,7 @@ export default function AutomationTestPage() {
   if (!demo) return <main className="page-shell detail-page"><Link className="brand" href="/">workmate<span>.</span></Link><h1>Automation not found</h1><Link href="/">Back to automations</Link></main>;
 
   return <main className="page-shell detail-page workspace-page">
-    <header className="site-header"><a className="brand" href="/">workmate<span>.</span></a><Link className="header-link" href="/">← All automations</Link></header>
+    <header className="site-header"><Link className="brand" href="/">workmate<span>.</span></Link><Link className="header-link" href="/">← All automations</Link></header>
     {(number === "01" || number === "05") && showLeadWelcome ? <div className="lead-welcome-backdrop" role="presentation">
       <section className="lead-welcome-modal" role="dialog" aria-modal="true" aria-labelledby="lead-welcome-title" aria-describedby="lead-welcome-copy">
         <span className="eyebrow">A QUICK WAY TO GET STARTED</span>
