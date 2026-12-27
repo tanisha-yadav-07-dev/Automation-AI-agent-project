@@ -1,5 +1,5 @@
 import { readJsonLimited } from "@/lib/read-json";
-import { db, getQuote, groq, hashSession, json, readSessionToken, safeText, sameOrigin, buildTerms, WORKMATE_AUTOMATIONS, resolveAutomationId } from "@/lib/workmate-server";
+import { db, getQuote, groq, hashSession, json, readSessionToken, safeText, sameOrigin, buildTerms, WORKMATE_AUTOMATIONS, resolveAutomationId, resolveCustomerChoice } from "@/lib/workmate-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,6 +30,21 @@ export async function POST(request:Request) {
     ]);
     if(appendResult.status!=="fulfilled") throw appendResult.reason;
     if(!appendResult.value) return json({error:"Your message could not be saved. Please try again."},503);
+    const appendMeta=appendResult.value as {duplicate?:boolean};
+    if(appendMeta.duplicate===true) {
+      // A replayed request ID must never start a second model call.
+      const latestRows=await db("workmate_proposals?"+new URLSearchParams({select:"proposal,status",session_hash:"eq."+sessionHash,limit:"1"}).toString()) as {proposal:Record<string,unknown>;status:string}[];
+      const latest=latestRows?.[0];
+      const lastMessages=latest?await db("workmate_messages?"+new URLSearchParams({select:"role,content",proposal_id:"eq."+proposalRow.id,order:"created_at.desc",limit:"1"}).toString()) as {role:"user"|"assistant";content:string}[]:[];
+      const lastMessage=lastMessages?.[0];
+      if(latest && lastMessage?.role==="assistant") {
+        const p=latest.proposal||{};
+        const quote=latest.status==="quoted" && typeof p.priceCents==="number" && typeof p.timelineDays==="number" && typeof p.terms==="string"
+          ? {priceCents:p.priceCents,currency:"USD",timelineDays:p.timelineDays,terms:p.terms} : null;
+        return json({success:true,reply:lastMessage.content,proposal:{title:p.title,problem:p.problem,scope:p.scope,deliverables:p.deliverables,requestType:p.requestType,recommendedAutomationId:p.recommendedAutomationId,quote}});
+      }
+      return json({error:"Your previous reply is still being processed. Wait a moment, then try again.",code:"REQUEST_IN_PROGRESS"},409);
+    }
     messageAccepted=true;
     const recentHistory=historyResult.status==="fulfilled" ? historyResult.value as {role:"user"|"assistant";content:string}[] : [];
     const priorHistory=(recentHistory||[]).reverse();
@@ -52,13 +67,15 @@ export async function POST(request:Request) {
       const title=safeText(ai.title,90)?ai.title.trim():String(current.title||"Business workflow automation");
       const scope=safeText(ai.scope,1200)?ai.scope.trim():String(current.scope||"");
       const problem=safeText(ai.problem,500)?ai.problem.trim():String(current.problem||"");
-      const complexity=["simple","connected","complex"].includes(String(ai.complexity))?ai.complexity as "simple"|"connected"|"complex":current.complexity as "simple"|"connected"|"complex";
+      const complexityValid=["simple","connected","complex"].includes(String(ai.complexity));
+      const complexity=complexityValid?ai.complexity as "simple"|"connected"|"complex":current.complexity as "simple"|"connected"|"complex";
       const deliverables=Array.isArray(ai.deliverables)?ai.deliverables.filter((v):v is string=>safeText(v,140)).slice(0,6):current.deliverables;
-      const requestType=["personal","demo","build"].includes(String(ai.requestType))?String(ai.requestType):String(current.requestType||"build");
+      const customerChoice=resolveCustomerChoice(message) || (current.customerChoice==="demo" || current.customerChoice==="build" ? current.customerChoice : null);
+      const requestType=customerChoice || (["personal","demo","build"].includes(String(ai.requestType))?String(ai.requestType):String(current.requestType||"personal"));
       const recommendedAutomationId=resolveAutomationId(ai.recommendedAutomationId,message,current.recommendedAutomationId);
       if(requestType==="personal") assistantReply="Your request has been sent to Tanisha. She will review it and reply within 24 hours.";
-      nextProposal={...current,title,scope,problem,complexity,deliverables,requestType,recommendedAutomationId,reply:assistantReply};
-      if(requestType!=="personal" && ai.readyToQuote===true && safeText(scope,1200) && Array.isArray(deliverables) && deliverables.length>=2) {
+      nextProposal={...current,title,scope,problem,complexity,deliverables,requestType,customerChoice,recommendedAutomationId,reply:assistantReply};
+      if(requestType!=="personal" && customerChoice && complexityValid && ai.readyToQuote===true && safeText(scope,1200) && Array.isArray(deliverables) && deliverables.length>=3) {
         try {
           const price=getQuote(complexity,requestType==="demo");
           const terms=buildTerms(title,scope,price.priceCents/100,price.timelineDays);
