@@ -1,5 +1,5 @@
 import { readJsonLimited } from "@/lib/read-json";
-import { db, getQuote, groq, hashSession, json, newSessionToken, readSessionToken, safeText, sameOrigin, sendWorkmateEmail, sessionCookie, verifyTurnstile, buildTerms, WORKMATE_AUTOMATIONS, resolveAutomationId, resolveCustomerChoice, deriveComplexity, hasQuoteMinimumDetails } from "@/lib/workmate-server";
+import { db, getQuote, groq, hashSession, json, newSessionToken, readSessionToken, safeText, sameOrigin, sendWorkmateEmail, sessionCookie, verifyTurnstile, buildTerms, WORKMATE_AUTOMATIONS, resolveAutomationId, resolveCustomerChoice, deriveComplexity, hasQuoteMinimumDetails, isUnsafeAutomationRequest } from "@/lib/workmate-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -59,22 +59,26 @@ export async function POST(request:Request) {
        !["personal","demo","build"].includes(String(analysis.requestType)) ||
        typeof analysis.readyToQuote!=="boolean") return json({error:"The assistant could not prepare a reliable proposal. Please try again."},502);
     const customerChoice=resolveCustomerChoice(message);
-    const requestType=customerChoice || String(analysis.requestType);
+    const unsafeRequest=isUnsafeAutomationRequest(message);
+    const modelRequestType=String(analysis.requestType);
+    const requestType=unsafeRequest || modelRequestType==="personal" ? "personal" : (customerChoice || modelRequestType);
     const ready=analysis.readyToQuote===true;
     const recommendedAutomationId=resolveAutomationId(analysis.recommendedAutomationId,message);
     let quote:ReturnType<typeof getQuote>|null=null;
-    let assistantReply=analysis.reply.trim();
+    let assistantReply=unsafeRequest
+      ? "I can’t help design an automation for credential theft, unauthorised access, covert monitoring, spam or suppressing genuine customer feedback. I can help redesign the workflow around consent, security and human approval."
+      : analysis.reply.trim();
     const firstQuestion=safeText(analysis.clarifyingQuestion,300)?analysis.clarifyingQuestion.trim():"";
     if(firstQuestion && !assistantReply.toLowerCase().includes(firstQuestion.toLowerCase())) assistantReply += "\n\n"+firstQuestion;
     const quoteDetailsReady=requestType==="demo" || hasQuoteMinimumDetails(message);
-    if(ready && customerChoice && requestType!=="personal" && quoteDetailsReady) {
+    if(!unsafeRequest && ready && customerChoice && requestType!=="personal" && quoteDetailsReady) {
       try { quote=getQuote(complexity,requestType==="demo"); }
       catch { assistantReply += " I have mapped the work, but the provider must confirm the project pricing before I can show a fixed quote. No booking has been made."; }
     }
-    if(requestType==="build" && customerChoice && !quoteDetailsReady) assistantReply += "\n\nBefore I can prepare a fixed production quote, please confirm the systems involved, the expected result, and which steps must wait for your approval.\n";
+    if(!unsafeRequest && requestType==="build" && customerChoice && !quoteDetailsReady) assistantReply += "\n\nBefore I can prepare a fixed production quote, please confirm the systems involved, the expected result, and which steps must wait for your approval.\n";
     const terms=quote?buildTerms(title,scope,quote.priceCents/100,quote.timelineDays):"";
     const proposal={
-      title,problem,scope,deliverables,complexity,requestType,customerChoice,recommendedAutomationId,
+      title,problem,scope,deliverables,complexity,requestType,customerChoice:unsafeRequest?null:customerChoice,recommendedAutomationId,
       reply:assistantReply,
       clarifyingQuestion:safeText(analysis.clarifyingQuestion,300)?analysis.clarifyingQuestion.trim():"",
       ...(quote?{priceCents:quote.priceCents,currency:quote.currency,timelineDays:quote.timelineDays,terms}:{})
