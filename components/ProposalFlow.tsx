@@ -18,6 +18,7 @@ export default function ProposalFlow() {
   const [analysisBusy,setAnalysisBusy]=useState(false);
   const [error,setError]=useState("");
   const [token,setToken]=useState("");
+  const [challengeError,setChallengeError]=useState("");
   const [open,setOpen]=useState(false);
   const [messages,setMessages]=useState<ChatMessage[]>([]);
   const [proposal,setProposal]=useState<Proposal|null>(null);
@@ -41,29 +42,39 @@ export default function ProposalFlow() {
   const startingRef=useRef(false);
 
   useEffect(()=>{
-    if(!SITE_KEY || !challenge.current) return;
+    if(!SITE_KEY) { setChallengeError("Security verification is not configured on this deployment. Please contact Tanisha."); return; }
+    if(!challenge.current) return;
     let disposed=false;
     const render=()=>{
       if(disposed || !window.turnstile || !challenge.current || widgetId.current) return;
+      try {
       const renderedId=window.turnstile.render(challenge.current,{
         sitekey:SITE_KEY,action:"workmate_proposal",execution:"execute",appearance:"interaction-only",
         callback:(value:string)=>{tokenIssuedAt.current=Date.now();setToken(value);const resolve=resolveToken.current;resolveToken.current=null;resolve?.(value);},
         "expired-callback":()=>{tokenIssuedAt.current=0;setToken("");},
-        "error-callback":()=>{tokenIssuedAt.current=0;setToken("");setError("Security check could not load. Refresh the page and try again.");}
+        "error-callback":()=>{tokenIssuedAt.current=0;setToken("");setChallengeError("Cloudflare security verification failed. Refresh the page and try again.");}
       });
       widgetId.current=renderedId;
+      setChallengeError("");
       // Pre-warm the invisible challenge while the visitor reads the form.
       window.turnstile.execute(renderedId);
+      } catch {
+        setChallengeError("Cloudflare security verification could not start. Refresh the page and try again.");
+      }
     };
     const existing=document.querySelector<HTMLScriptElement>('script[data-workmate-turnstile="true"]');
     if(existing) {
       if(window.turnstile) render();
-      else existing.addEventListener("load",render,{once:true});
+      else {
+        existing.addEventListener("load",render,{once:true});
+        existing.addEventListener("error",()=>setChallengeError("Cloudflare security script could not load. Check your connection or content blocker."),{once:true});
+      }
     } else {
       const script=document.createElement("script");
       script.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       script.async=true;script.defer=true;script.dataset.workmateTurnstile="true";
       script.addEventListener("load",render,{once:true});
+      script.addEventListener("error",()=>setChallengeError("Cloudflare security script could not load. Check your connection or content blocker."),{once:true});
       document.head.appendChild(script);
     }
     return ()=>{disposed=true;if(widgetId.current && window.turnstile){window.turnstile.remove(widgetId.current);widgetId.current=null;}};
@@ -92,8 +103,17 @@ export default function ProposalFlow() {
   },[]);
 
   async function freshToken() {
+    if(!SITE_KEY) throw new Error("Security verification is not configured on this deployment. Please contact Tanisha.");
     if(token && tokenIssuedAt.current && Date.now()-tokenIssuedAt.current<240000) return token;
-    if(!widgetId.current || !window.turnstile) return "";
+    const ready=await new Promise<boolean>(resolve=>{
+      if(widgetId.current && window.turnstile) { resolve(true); return; }
+      const started=Date.now();
+      const poll=window.setInterval(()=>{
+        if(widgetId.current && window.turnstile) { window.clearInterval(poll); resolve(true); }
+        else if(Date.now()-started>=7000) { window.clearInterval(poll); resolve(false); }
+      },100);
+    });
+    if(!ready || !widgetId.current || !window.turnstile) throw new Error("Cloudflare security verification is still loading. Wait a moment and try again.");
     return await new Promise<string>(resolve=>{
       resolveToken.current=resolve;
       window.turnstile?.execute(widgetId.current!);
@@ -208,8 +228,8 @@ export default function ProposalFlow() {
         <label>Your Gmail address<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} /></label>
         <label>What would you like to automate?<textarea required minLength={5} maxLength={3000} rows={4} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Example: When a customer emails a repair request, capture the details, check our team's availability and prepare a job for approval." /></label>
         <div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
-        <div className="proposal-security"><div ref={challenge} aria-label="Cloudflare security verification" />{!SITE_KEY?<span>Security verification is not configured. Please try again later.</span>:null}</div>
-        <button className="primary-button" type="button" onClick={()=>void start()} disabled={sending||analysisBusy||!SITE_KEY}>{sending?"Sending your message…":analysisBusy?"Reading your request…":"Send message"} <span aria-hidden="true">→</span></button>
+        <div className="proposal-security"><div ref={challenge} aria-label="Cloudflare security verification" />{challengeError?<span role="alert">{challengeError}</span>:null}</div>
+        <button className="primary-button" type="submit" disabled={sending||analysisBusy}>{sending?"Sending your message…":analysisBusy?"Reading your request…":"Send message"} <span aria-hidden="true">→</span></button>
         {error?<p className="contact-feedback error" role="alert">{error}</p>:null}
         <small className="proposal-privacy">Your message is used to prepare this proposal. Do not include passwords, payment details or confidential customer records.</small>
       </form>
