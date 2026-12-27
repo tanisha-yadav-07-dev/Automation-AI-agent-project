@@ -705,3 +705,37 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
 @media(prefers-reduced-motion:reduce){
   .proposal-contract-card .proposal-accept-button::before{animation:none;display:none}
 }
+
+
+.agreement-confirm-card{
+  width:min(100%,620px);
+  margin:32px auto;
+  padding:clamp(24px,5vw,42px);
+  border:1px solid rgba(8,127,108,.22);
+  border-radius:20px;
+  background:linear-gradient(145deg,#fff 0%,#f3faf5 100%);
+  box-shadow:0 18px 55px rgba(8,127,108,.10);
+}
+.agreement-confirm-card h1{
+  margin:12px 0;
+  font:600 clamp(32px,6vw,48px)/1.08 'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;
+  color:#087f6c;
+}
+.agreement-confirm-card>p{
+  color:#536159;
+  font-size:14px;
+  line-height:1.75;
+}
+.agreement-confirm-card .agreement-confirm-note{
+  padding:13px 15px;
+  border:1px solid rgba(8,127,108,.14);
+  border-radius:10px;
+  background:#fff;
+  font-size:12px;
+}
+.agreement-confirm-card .primary-button{
+  display:inline-flex;
+  justify-content:center;
+  margin-top:12px;
+  text-decoration:none;
+}
