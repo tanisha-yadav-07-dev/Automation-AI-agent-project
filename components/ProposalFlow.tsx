@@ -95,6 +95,7 @@ export default function ProposalFlow() {
         if(!active || startingRef.current || !data?.active || !data.proposal || typeof data.proposal.title!=="string") return;
         if(typeof data.customerName==="string") setName(data.customerName);
         setProposal(data.proposal as Proposal);
+        setPersonalRequest(data.proposal.requestType==="personal");
         setMessages(Array.isArray(data.messages)?data.messages as ChatMessage[]:[]);
         setAccepted(data.accepted||null);
         setAwaitingEmailConfirmation(data.awaitingEmailConfirmation===true);
