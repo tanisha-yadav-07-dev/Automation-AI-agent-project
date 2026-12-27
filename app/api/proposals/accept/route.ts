@@ -63,6 +63,7 @@ export async function POST(request:Request) {
     return json({success:true,awaitingEmailConfirmation:true,emailSent:true,requestId:randomUUID()});
   } catch(error) {
     const code=error instanceof Error?error.message:"";
+    if(code==="EMAIL_CONFIRMATION_LIMIT") return json({error:"A confirmation email was sent recently. Check your inbox or wait before requesting another."},429);
     if(code==="DATABASE_NOT_CONFIGURED") return json({error:"Proposal storage is not configured. No agreement has been accepted."},503);
     return json({error:"The confirmation email could not be prepared. No agreement has been accepted."},503);
   }
