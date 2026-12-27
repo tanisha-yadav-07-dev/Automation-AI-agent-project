@@ -26,7 +26,7 @@ export function resolveAutomationId(candidate: unknown, customerText: string, fa
  */
 export function isHumanContactRequest(text: string): boolean {
   return /\b(?:i|we)\s+(?:want|would like|need|prefer)\s+to\s+(?:talk|speak|chat|call)\s+(?:to|with)\s+(?:tanisha|the owner|a human|a person)\b/i.test(text)
-    || /\b(?:talk|speak|chat|call|contact|reach)\s+(?:tanisha|the owner|a human|a person)\b/i.test(text)
+    || /\b(?:talk|speak|chat|call|contact|reach)\s+(?:(?:to|with)\s+)?(?:tanisha|the owner|a human|a person)\b/i.test(text)
     || /\b(?:tanisha|the owner)\b.{0,40}\b(?:call|contact|speak|talk|chat)\s+(?:me|us)?\b/i.test(text);
 }
 
