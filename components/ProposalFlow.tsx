@@ -49,7 +49,7 @@ export default function ProposalFlow() {
       if(disposed || !window.turnstile || !challenge.current || widgetId.current) return;
       try {
       const renderedId=window.turnstile.render(challenge.current,{
-        sitekey:SITE_KEY,action:"workmate_proposal",execution:"execute",appearance:"interaction-only",
+        sitekey:SITE_KEY,action:"workmate_proposal",size:"invisible",execution:"execute",appearance:"execute",
         callback:(value:string)=>{tokenIssuedAt.current=Date.now();setToken(value);const resolve=resolveToken.current;resolveToken.current=null;resolve?.(value);},
         "expired-callback":()=>{tokenIssuedAt.current=0;setToken("");},
         "error-callback":()=>{tokenIssuedAt.current=0;setToken("");setChallengeError("Cloudflare security verification failed. Refresh the page and try again.");}
