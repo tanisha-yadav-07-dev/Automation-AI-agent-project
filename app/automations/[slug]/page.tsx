@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Script from "next/script";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import WorkflowExplainer from "@/components/WorkflowExplainer";
 
@@ -231,10 +232,10 @@ export default function AutomationTestPage() {
   }
   function approve() { setApproved(true); }
 
-  if (!demo) return <main className="page-shell detail-page"><a className="brand" href="/">workmate<span>.</span></a><h1>Automation not found</h1><a href="/">Back to automations</a></main>;
+  if (!demo) return <main className="page-shell detail-page"><Link className="brand" href="/">workmate<span>.</span></Link><h1>Automation not found</h1><Link href="/">Back to automations</Link></main>;
 
   return <main className="page-shell detail-page workspace-page">
-    <header className="site-header"><a className="brand" href="/">workmate<span>.</span></a><a className="header-link" href="/">← All automations</a></header>
+    <header className="site-header"><a className="brand" href="/">workmate<span>.</span></a><Link className="header-link" href="/">← All automations</Link></header>
     {(number === "01" || number === "05") && showLeadWelcome ? <div className="lead-welcome-backdrop" role="presentation">
       <section className="lead-welcome-modal" role="dialog" aria-modal="true" aria-labelledby="lead-welcome-title" aria-describedby="lead-welcome-copy">
         <span className="eyebrow">A QUICK WAY TO GET STARTED</span>
@@ -354,6 +355,6 @@ export default function AutomationTestPage() {
     </section>
     </> : null}
 
-    <footer ref={pageEndRef} className="footer"><span>WORKMATE</span><span><a href="/">Back to home</a> · Sample mode</span></footer>
+    <footer ref={pageEndRef} className="footer"><span>WORKMATE</span><span><Link href="/">Back to home</Link> · Sample mode</span></footer>
   </main>;
 }
