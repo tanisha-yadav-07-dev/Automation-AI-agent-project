@@ -1,5 +1,5 @@
 import { readJsonLimited } from "@/lib/read-json";
-import { db, getQuote, groq, hashSession, json, newSessionToken, readSessionToken, safeText, sameOrigin, sendWorkmateEmail, sessionCookie, verifyTurnstile, buildTerms, WORKMATE_AUTOMATIONS, resolveAutomationId, resolveCustomerChoice, deriveComplexity, hasQuoteMinimumDetails, isUnsafeAutomationRequest, violatesAssistantBoundary } from "@/lib/workmate-server";
+import { db, getQuote, groq, hashSession, json, newSessionToken, readSessionToken, safeText, sameOrigin, sendWorkmateEmail, sessionCookie, verifyTurnstile, buildTerms, WORKMATE_AUTOMATIONS, resolveAutomationId, resolveCustomerChoice, deriveComplexity, hasQuoteMinimumDetails, isUnsafeAutomationRequest, isHumanContactRequest, violatesAssistantBoundary } from "@/lib/workmate-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -70,7 +70,7 @@ export async function POST(request:Request) {
     const customerChoice=resolveCustomerChoice(message);
     const unsafeRequest=isUnsafeAutomationRequest(message);
     const modelRequestType=String(analysis.requestType);
-    const requestType=unsafeRequest || modelRequestType==="personal" ? "personal" : (customerChoice || modelRequestType);
+    const requestType=unsafeRequest || isHumanContactRequest(message) || modelRequestType==="personal" ? "personal" : (customerChoice || modelRequestType);
     const ready=analysis.readyToQuote===true;
     const recommendedAutomationId=resolveAutomationId(analysis.recommendedAutomationId,message);
     let quote:ReturnType<typeof getQuote>|null=null;
