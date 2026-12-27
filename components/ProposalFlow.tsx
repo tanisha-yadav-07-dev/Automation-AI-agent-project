@@ -6,7 +6,6 @@ import type { FormEvent, KeyboardEvent } from "react";
 type Quote = { priceCents:number; currency:"USD"; timelineDays:number; terms:string };
 type Proposal = { title:string; problem:string; scope:string; deliverables:string[]; reply:string; requestType?:"personal"|"demo"|"build"; recommendedAutomationId?:string|null; quote:Quote|null };
 type ChatMessage = { role:"user"|"assistant"; content:string };
-const AUTOMATION_LABELS:Record<string,string>={"01":"Instant quote & lead responder","02":"Email-to-spreadsheet organiser","03":"Smart review filter","04":"3-way supplier invoice matcher","05":"Email-to-job & materials dispatcher","06":"Revenue leak & margin auditor"};
 const SITE_KEY=process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY||"";
 
 export default function ProposalFlow() {
