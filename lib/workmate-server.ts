@@ -25,8 +25,8 @@ export function resolveAutomationId(candidate: unknown, customerText: string, fa
  * This is a narrow deterministic check; ambiguous wording stays unquoted.
  */
 export function resolveCustomerChoice(text: string): "demo" | "build" | null {
-  const demo = /\b(?:i|we)\s+(?:want|would like|need|prefer|choose)\s+(?:to see\s+)?(?:a\s+)?(?:free\s+)?demo\b|\bplease\s+(?:send|show|prepare)\s+(?:me\s+)?(?:a\s+)?free demo\b/i.test(text);
-  const build = /\b(?:i|we)\s+(?:want|would like|need|prefer|choose)\s+(?:you to\s+)?(?:build|create|implement|develop)\b|\b(?:i|we)\s+(?:want|would like|need|prefer|choose)\s+(?:a\s+)?(?:custom\s+)?(?:production(?:-ready)?|full|live)\s+(?:automation|build|implementation)\b|\b(?:i|we)\s+(?:want|would like|need|prefer|choose)\s+(?:a\s+)?custom build\b/i.test(text);
+  const demo = /\b(?:i|we)\s+(?:want|would like|need|prefer|choose)\s+(?:to see\s+)?(?:a\s+)?(?:free\s+)?demo\b|\bplease\s+(?:send|show|prepare)\s+(?:me\s+)?(?:a\s+)?free demo\b|\b(?:free demo|demo please|choose demo|select demo|go with (?:the )?demo|take (?:the )?demo)\b/i.test(text);
+  const build = /\b(?:i|we)\s+(?:want|would like|need|prefer|choose)\s+(?:you to\s+)?(?:build|create|implement|develop)\b|\b(?:i|we)\s+(?:want|would like|need|prefer|choose)\s+(?:a\s+)?(?:custom\s+)?(?:production(?:-ready)?|full|live)\s+(?:automation|build|implementation)\b|\b(?:i|we)\s+(?:want|would like|need|prefer|choose)\s+(?:a\s+)?custom build\b|\b(?:production|full|custom) build(?: please)?\b/i.test(text);
   if (demo === build) return null;
   return demo ? "demo" : "build";
 }
