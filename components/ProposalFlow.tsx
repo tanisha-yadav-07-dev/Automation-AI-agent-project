@@ -34,7 +34,7 @@ export default function ProposalFlow() {
   const [personalRequest,setPersonalRequest]=useState(false);
   const [chatError,setChatError]=useState("");
   const [chatLimitReached,setChatLimitReached]=useState(false);
-  const formRef=useRef<HTMLDivElement|null>(null);
+  const formRef=useRef<HTMLFormElement|null>(null);
   const challenge=useRef<HTMLDivElement|null>(null);
   const widgetId=useRef<string|null>(null);
   const resolveToken=useRef<((value:string)=>void)|null>(null);
@@ -246,16 +246,16 @@ export default function ProposalFlow() {
 
   return (
     <div className="proposal-flow">
-      <div ref={formRef} className="contact-form proposal-intake" role="form" aria-label="Send an automation enquiry">
+      <form ref={formRef} className="contact-form proposal-intake" aria-label="Send an automation enquiry" onSubmit={event=>{event.preventDefault();void start();}}>
         <label>Your name<input required maxLength={80} autoComplete="name" value={name} onChange={e=>{setName(e.target.value);setError("");}} /></label>
         <label>Your Gmail address<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);setError("");}} /></label>
         <label>What would you like to automate?<textarea required minLength={5} maxLength={3000} rows={4} value={message} onChange={e=>{setMessage(e.target.value);setError("");}} placeholder="Example: When a customer emails a repair request, capture the details, check our team's availability and prepare a job for approval." /></label>
         <div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
         <div className="proposal-security"><div ref={challenge} aria-label="Cloudflare security verification" />{challengeError?<span role="alert">{challengeError}</span>:null}</div>
-        <button className="primary-button" type="button" onClick={()=>void start()} disabled={sending||analysisBusy}>{sending?"Sending your message…":analysisBusy?"Reading your request…":"Send message"} <span aria-hidden="true">→</span></button>
+        <button className="primary-button" type="submit" disabled={sending||analysisBusy}>{sending?"Sending your message…":analysisBusy?"Reading your request…":"Send message"} <span aria-hidden="true">→</span></button>
         {error?<p className="contact-feedback error" role="alert">{error}</p>:null}
         <small className="proposal-privacy">Your message is used to prepare this proposal. Do not include passwords, payment details or confidential customer records.</small>
-      </div>
+      </form>
 
       {proposal && !open?<button className="proposal-reopen" type="button" onClick={()=>setOpen(true)}>Continue your proposal →</button>:null}
 
