@@ -138,6 +138,12 @@ export default function ProposalFlow() {
     });
   }
 
+  useEffect(()=>{
+    const openEnquiry=()=>openProposal();
+    window.addEventListener("workmate:open-enquiry",openEnquiry);
+    return ()=>window.removeEventListener("workmate:open-enquiry",openEnquiry);
+  },[]);
+
   function openProposal() {
     openedRef.current=true;
     setIntakeStarted(false);
