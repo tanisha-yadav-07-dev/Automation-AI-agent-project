@@ -295,11 +295,16 @@ export default function AutomationTestPage() {
               clearTurnstileTimeout();
               if (pendingLeadRun.current) void submitLead(token);
             },
-            "error-callback": () => {
+            "error-callback": (errorCode?: string) => {
               clearTurnstileTimeout();
               pendingLeadRun.current = false;
               setAiLeadState("error");
-              setAiLeadError("Security verification failed. Please retry.");
+              // Cloudflare error codes are diagnostic identifiers, not secrets.
+              const code = typeof errorCode === "string" && /^[0-9]{6}$/.test(errorCode) ? errorCode : "";
+              setAiLeadError(code
+                ? `Cloudflare could not issue a verification token (error ${code}). Check the Turnstile widget hostname and site key configuration, then retry.`
+                : "Cloudflare could not issue a verification token. Check the Turnstile widget hostname and site key configuration, then retry.");
+              try { if (turnstileWidgetId.current && window.turnstile) window.turnstile.reset(turnstileWidgetId.current); } catch { /* Retry remains available. */ }
             },
             "expired-callback": () => {
               clearTurnstileTimeout();
