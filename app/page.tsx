@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ProposalFlow from "@/components/ProposalFlow";
+import OpenEnquiryButton from "@/components/OpenEnquiryButton";
 
 const automations = [
   {
@@ -34,7 +35,7 @@ export default function Home() {
     <main className="page-shell landing-page">
       <header className="site-header">
         <Link className="brand" href="/" aria-label="Workmate home">workmate<span>.</span></Link>
-        <button className="header-link" type="button" onClick={() => window.dispatchEvent(new Event("workmate:open-enquiry"))}>Send message <Arrow /></button>
+        <OpenEnquiryButton />
       </header>
 
       <section className="hero">
