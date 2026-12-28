@@ -150,7 +150,6 @@ export default function ProposalFlow() {
 
   async function start() {
     if(startingRef.current) return;
-    setIntakeStarted(true);
     const form=formRef.current;
     setError("");
     if(!form) {
@@ -168,6 +167,7 @@ export default function ProposalFlow() {
       return;
     }
     const website=form.querySelector<HTMLInputElement>('input[name="website"]')?.value||"";
+    setIntakeStarted(true);
     startingRef.current=true;
     setSending(true);setError("");
     const payload={name:name.trim(),email:email.trim(),message:message.trim(),website};
