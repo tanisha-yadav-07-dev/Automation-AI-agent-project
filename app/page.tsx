@@ -34,7 +34,7 @@ export default function Home() {
     <main className="page-shell landing-page">
       <header className="site-header">
         <Link className="brand" href="/" aria-label="Workmate home">workmate<span>.</span></Link>
-        <a className="header-link" href="/dashboard">Open demo dashboard <Arrow /></a>
+        <button className="header-link" type="button" onClick={() => window.dispatchEvent(new Event("workmate:open-enquiry"))}>Send message <Arrow /></button>
       </header>
 
       <section className="hero">
