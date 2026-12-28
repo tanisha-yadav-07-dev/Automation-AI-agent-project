@@ -136,17 +136,28 @@ export default function ProposalFlow() {
   }
 
   async function start() {
+    // Open the proposal window immediately on every click. Previously, field
+    // validation returned before setOpen(true), making the button appear dead
+    // whenever a required field was empty or invalid.
+    const waiting:Proposal={title:"Sending your message",problem:"Your enquiry is being securely delivered to Tanisha.",scope:"Workmate will read your request after email delivery is confirmed.",deliverables:[],reply:"I’m verifying the request and sending it to Tanisha’s Gmail. I’ll open the next step as soon as delivery is confirmed.",quote:null};
+    setProposal(waiting);
+    setMessages([{role:"assistant",content:"I’m securely verifying your enquiry. I’ll confirm when your message has been delivered."}]);
+    setChatError("");
+    setOpen(true);
     const form=formRef.current;
     setError("");
-    if(!form) { setError("The enquiry form is not ready. Refresh the page and try again."); return; }
-    // Validate the fields without relying on native form submission. A native
-    // fallback would reload the homepage and lose the visitor's CTA position.
+    if(!form) {
+      const message="The enquiry form is not ready. Close this window, refresh the page and try again.";
+      setError(message);setChatError(message);setMessages([{role:"assistant",content:message}]);
+      return;
+    }
+    // Validate without native form submission or page navigation.
     const fields=Array.from(form.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>("input, textarea"));
     const invalidField=fields.find(field=>!field.checkValidity());
     if(invalidField) {
-      setError("Complete your name, a valid Gmail address and a message before sending.");
-      invalidField.reportValidity();
-      invalidField.focus();
+      const message="Complete your name, a valid email address and a message of at least five characters. Close this window, complete the fields, then send again.";
+      setError(message);setChatError(message);
+      setMessages([{role:"assistant",content:message}]);
       return;
     }
     const website=form.querySelector<HTMLInputElement>('input[name="website"]')?.value||"";
@@ -154,11 +165,6 @@ export default function ProposalFlow() {
     startingRef.current=true;
     setSending(true);setError("");
     const payload={name:name.trim(),email:email.trim(),message:message.trim(),website};
-    const waiting:Proposal={title:"Sending your message",problem:"Your enquiry is being securely delivered to Tanisha.",scope:"Workmate will read your request after email delivery is confirmed.",deliverables:[],reply:"I’m verifying the request and sending it to Tanisha’s Gmail. I’ll open the next step as soon as delivery is confirmed.",quote:null};
-    setProposal(waiting);
-    setMessages([{role:"assistant",content:"I’m securely verifying and sending your message to Tanisha’s Gmail. I’ll confirm when the email provider accepts it."}]);
-    setChatError("");
-    setOpen(true);
     try {
       const turnstileToken=await freshToken();
       if(!turnstileToken) throw new Error("Security check could not complete. Please try again.");
