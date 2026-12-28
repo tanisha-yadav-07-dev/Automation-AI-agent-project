@@ -125,12 +125,18 @@ export default function ProposalFlow() {
 
   async function start() {
     const form=formRef.current;
-    if(!form) return;
+    setError("");
+    if(!form) { setError("The enquiry form is not ready. Refresh the page and try again."); return; }
     // Validate the fields without relying on native form submission. A native
     // fallback would reload the homepage and lose the visitor's CTA position.
     const fields=Array.from(form.querySelectorAll<HTMLInputElement|HTMLTextAreaElement>("input, textarea"));
     const invalidField=fields.find(field=>!field.checkValidity());
-    if(invalidField) { invalidField.reportValidity(); return; }
+    if(invalidField) {
+      setError("Complete your name, a valid Gmail address and a message before sending.");
+      invalidField.reportValidity();
+      invalidField.focus();
+      return;
+    }
     const website=form.querySelector<HTMLInputElement>('input[name="website"]')?.value||"";
     if(startingRef.current) return;
     startingRef.current=true;
@@ -229,9 +235,9 @@ export default function ProposalFlow() {
   return (
     <div className="proposal-flow">
       <div ref={formRef} className="contact-form proposal-intake" role="form" aria-label="Send an automation enquiry">
-        <label>Your name<input required maxLength={80} autoComplete="name" value={name} onChange={e=>setName(e.target.value)} /></label>
-        <label>Your Gmail address<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} /></label>
-        <label>What would you like to automate?<textarea required minLength={5} maxLength={3000} rows={4} value={message} onChange={e=>setMessage(e.target.value)} placeholder="Example: When a customer emails a repair request, capture the details, check our team's availability and prepare a job for approval." /></label>
+        <label>Your name<input required maxLength={80} autoComplete="name" value={name} onChange={e=>{setName(e.target.value);setError("");}} /></label>
+        <label>Your Gmail address<input required type="email" maxLength={254} autoComplete="email" value={email} onChange={e=>{setEmail(e.target.value);setError("");}} /></label>
+        <label>What would you like to automate?<textarea required minLength={5} maxLength={3000} rows={4} value={message} onChange={e=>{setMessage(e.target.value);setError("");}} placeholder="Example: When a customer emails a repair request, capture the details, check our team's availability and prepare a job for approval." /></label>
         <div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
         <div className="proposal-security"><div ref={challenge} aria-label="Cloudflare security verification" />{challengeError?<span role="alert">{challengeError}</span>:null}</div>
         <button className="primary-button" type="button" onClick={()=>void start()} disabled={sending||analysisBusy}>{sending?"Sending your message…":analysisBusy?"Reading your request…":"Send message"} <span aria-hidden="true">→</span></button>
