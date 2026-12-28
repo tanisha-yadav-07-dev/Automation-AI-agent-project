@@ -32,10 +32,16 @@ function validText(value: unknown, max: number): value is string {
     !/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(value);
 }
 async function verifyTurnstile(token: string, request: Request): Promise<"valid" | "invalid" | "configuration" | "unavailable"> {
-  const secret = process.env.TURNSTILE_SECRET_KEY;
-  const expectedHostname = process.env.TURNSTILE_EXPECTED_HOSTNAME?.trim().toLowerCase();
+  const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
+  // Explicit exact-host allowlist supports production plus selected preview URLs.
+  // Never wildcard *.vercel.app: that would trust previews owned by other users.
+  const configuredHostnames = (
+    process.env.TURNSTILE_ALLOWED_HOSTNAMES?.trim() ||
+    process.env.TURNSTILE_EXPECTED_HOSTNAME?.trim() ||
+    ""
+  ).split(",").map(host => host.trim().toLowerCase()).filter(Boolean);
   const requestHostname = new URL(request.url).hostname.toLowerCase();
-  if (!secret || !expectedHostname || requestHostname !== expectedHostname) return "configuration";
+  if (!secret || configuredHostnames.length === 0 || !configuredHostnames.includes(requestHostname)) return "configuration";
   const body = new URLSearchParams({ secret, response: token });
   const remoteIp = request.headers.get("x-real-ip");
   if (remoteIp && remoteIp.length <= 64) body.set("remoteip", remoteIp);
@@ -50,7 +56,7 @@ async function verifyTurnstile(token: string, request: Request): Promise<"valid"
     const result = await response.json() as { success?: boolean; hostname?: string; action?: string };
     return result.success === true &&
       typeof result.hostname === "string" &&
-      result.hostname.toLowerCase() === expectedHostname &&
+      result.hostname.toLowerCase() === requestHostname &&
       result.action === "groq_lead" ? "valid" : "invalid";
   } catch {
     return "unavailable";
