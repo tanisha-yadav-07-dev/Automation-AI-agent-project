@@ -72,6 +72,8 @@ export default function AutomationTestPage() {
   currentMessage.current = message;
   const turnstileWidgetId = useRef<string | null>(null);
   const pendingLeadRun = useRef(false);
+  const turnstileTimeout = useRef<number | null>(null);
+  const clearTurnstileTimeout = () => { if (turnstileTimeout.current !== null) { window.clearTimeout(turnstileTimeout.current); turnstileTimeout.current = null; } };
 
   const parsed01 = useMemo(() => {
     const name = message.match(/(?:I'm|I am|this is|name is)\s+([A-Z][a-z]+)/i)?.[1] || message.match(/^\s*Hi[, ]+([A-Z][a-z]+)/i)?.[1] || "Customer";
@@ -157,7 +159,7 @@ export default function AutomationTestPage() {
   }, [number, parsed01, parsed02, aiLead, rating, comment, quantity, unitPrice, invoiceId, jobEmail, unbilledStatus, unbilledAmount, repeatDays, loggedHours, quotedHours]);
 
   useEffect(() => {
-    if (number !== "01" && number !== "05") return;
+    if (number !== "05") return;
     const target = pageEndRef.current;
     if (!target) return;
     let opened = false;
@@ -197,9 +199,11 @@ export default function AutomationTestPage() {
       if (!data || typeof data !== "object" || !("name" in data) || !("reply" in data) || !("bookingIntent" in data)) {
         throw new Error("The AI service returned incomplete lead details. Please retry.");
       }
+      clearTurnstileTimeout();
       setAiLead(data as LeadAIResult);
       setAiLeadState("ready");
     } catch (error) {
+      clearTurnstileTimeout();
       setAiLeadState("error");
       setAiLeadError(error instanceof Error ? error.message : "The AI request failed. Please retry.");
     } finally {
@@ -224,7 +228,16 @@ export default function AutomationTestPage() {
     }
     try {
       window.turnstile.execute(turnstileWidgetId.current);
+      clearTurnstileTimeout();
+      turnstileTimeout.current = window.setTimeout(() => {
+        if (!pendingLeadRun.current) return;
+        pendingLeadRun.current = false;
+        setAiLeadState("error");
+        setAiLeadError("Cloudflare did not complete the security check. Please retry; the AI request was not sent.");
+        if (turnstileWidgetId.current && window.turnstile) window.turnstile.reset(turnstileWidgetId.current);
+      }, 12000);
     } catch {
+      clearTurnstileTimeout();
       pendingLeadRun.current = false;
       setAiLeadState("error");
       setAiLeadError("Security verification could not start. Please refresh and retry.");
@@ -236,7 +249,7 @@ export default function AutomationTestPage() {
 
   return <main className="page-shell detail-page workspace-page">
     <header className="site-header"><Link className="brand" href="/">workmate<span>.</span></Link><Link className="header-link" href="/">← All automations</Link></header>
-    {(number === "01" || number === "05") && showLeadWelcome ? <div className="lead-welcome-backdrop" role="presentation">
+    {number === "05" && showLeadWelcome ? <div className="lead-welcome-backdrop" role="presentation">
       <section className="lead-welcome-modal" role="dialog" aria-modal="true" aria-labelledby="lead-welcome-title" aria-describedby="lead-welcome-copy">
         <span className="eyebrow">A QUICK WAY TO GET STARTED</span>
         <h2 id="lead-welcome-title">Want to see how this works?</h2>
@@ -262,7 +275,12 @@ export default function AutomationTestPage() {
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
         strategy="afterInteractive"
         onReady={() => {
-          if (!window.turnstile || turnstileWidgetId.current) return;
+          if (turnstileWidgetId.current) return;
+          if (!window.turnstile) {
+            setAiLeadState("error");
+            setAiLeadError("Cloudflare security verification did not initialise. Refresh and retry.");
+            return;
+          }
           const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
           if (!siteKey) {
             setAiLeadState("error");
@@ -274,14 +292,17 @@ export default function AutomationTestPage() {
             size: "invisible",
             action: "groq_lead",
             callback: (token: string) => {
+              clearTurnstileTimeout();
               if (pendingLeadRun.current) void submitLead(token);
             },
             "error-callback": () => {
+              clearTurnstileTimeout();
               pendingLeadRun.current = false;
               setAiLeadState("error");
               setAiLeadError("Security verification failed. Please retry.");
             },
             "expired-callback": () => {
+              clearTurnstileTimeout();
               pendingLeadRun.current = false;
               setAiLeadState("error");
               setAiLeadError("Security verification expired. Please retry.");
@@ -289,6 +310,7 @@ export default function AutomationTestPage() {
           });
         }}
         onError={() => {
+          clearTurnstileTimeout();
           pendingLeadRun.current = false;
           setAiLeadState("error");
           setAiLeadError("Cloudflare security verification could not load. Please retry later.");
