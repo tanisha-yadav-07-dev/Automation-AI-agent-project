@@ -122,7 +122,10 @@ export default function ProposalFlow() {
         if(resolveToken.current===onToken){resolveToken.current=null;resolve("");}
       },12000);
       try {
-        window.turnstile?.reset(widgetId.current!);
+        // The widget is already fresh on first use and is reset after every
+        // completed/failed attempt. Do not reset immediately before execute:
+        // Turnstile may emit expired-callback during reset and resolve this
+        // pending request with an empty token before execute can issue one.
         window.turnstile?.execute(widgetId.current!);
       } catch {
         window.clearTimeout(timeout);
