@@ -51,13 +51,11 @@ export default function ProposalFlow() {
       const renderedId=window.turnstile.render(challenge.current,{
         sitekey:SITE_KEY,action:"workmate_proposal",execution:"execute",appearance:"interaction-only",
         callback:(value:string)=>{tokenIssuedAt.current=Date.now();setToken(value);const resolve=resolveToken.current;resolveToken.current=null;resolve?.(value);},
-        "expired-callback":()=>{tokenIssuedAt.current=0;setToken("");},
-        "error-callback":()=>{tokenIssuedAt.current=0;setToken("");setChallengeError("Cloudflare security verification failed. Refresh the page and try again.");}
+        "expired-callback":()=>{tokenIssuedAt.current=0;setToken("");const resolve=resolveToken.current;resolveToken.current=null;resolve?.("");},
+        "error-callback":()=>{tokenIssuedAt.current=0;setToken("");const resolve=resolveToken.current;resolveToken.current=null;resolve?.("");setChallengeError("Cloudflare security verification failed. Refresh the page and try again.");}
       });
       widgetId.current=renderedId;
       setChallengeError("");
-      // Pre-warm the invisible challenge while the visitor reads the form.
-      window.turnstile.execute(renderedId);
       } catch {
         setChallengeError("Cloudflare security verification could not start. Refresh the page and try again.");
       }
@@ -106,7 +104,6 @@ export default function ProposalFlow() {
 
   async function freshToken() {
     if(!SITE_KEY) throw new Error("Security verification is not configured on this deployment. Please contact Tanisha.");
-    if(token && tokenIssuedAt.current && Date.now()-tokenIssuedAt.current<240000) return token;
     const ready=await new Promise<boolean>(resolve=>{
       if(widgetId.current && window.turnstile) { resolve(true); return; }
       const started=Date.now();
@@ -116,10 +113,22 @@ export default function ProposalFlow() {
       },100);
     });
     if(!ready || !widgetId.current || !window.turnstile) throw new Error("Cloudflare security verification is still loading. Wait a moment and try again.");
+    setToken("");
+    tokenIssuedAt.current=0;
     return await new Promise<string>(resolve=>{
-      resolveToken.current=resolve;
-      window.turnstile?.execute(widgetId.current!);
-      window.setTimeout(()=>{if(resolveToken.current===resolve){resolveToken.current=null;resolve("");}},8000);
+      const onToken=(value:string)=>{window.clearTimeout(timeout);resolve(value);};
+      resolveToken.current=onToken;
+      const timeout=window.setTimeout(()=>{
+        if(resolveToken.current===onToken){resolveToken.current=null;resolve("");}
+      },12000);
+      try {
+        window.turnstile?.reset(widgetId.current!);
+        window.turnstile?.execute(widgetId.current!);
+      } catch {
+        window.clearTimeout(timeout);
+        if(resolveToken.current===onToken) resolveToken.current=null;
+        resolve("");
+      }
     });
   }
 
