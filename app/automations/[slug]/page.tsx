@@ -13,7 +13,7 @@ type TurnstileOptions = {
   execution?: "render" | "execute";
   appearance?: "always" | "execute" | "interaction-only";
   callback: (token: string) => void;
-  "error-callback"?: () => void;
+  "error-callback"?: (errorCode?: string) => void;
   "expired-callback"?: () => void;
 };
 declare global {
