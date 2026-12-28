@@ -142,7 +142,7 @@ export default function ProposalFlow() {
     const openEnquiry=()=>openProposal();
     window.addEventListener("workmate:open-enquiry",openEnquiry);
     return ()=>window.removeEventListener("workmate:open-enquiry",openEnquiry);
-  },[]);
+  },[openProposal]);
 
   function openProposal() {
     openedRef.current=true;
