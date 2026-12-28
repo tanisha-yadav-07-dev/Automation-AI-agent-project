@@ -739,3 +739,139 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid rgba
   margin-top:12px;
   text-decoration:none;
 }
+
+
+/* Reference-matched CTA conversation: compact square white modal */
+.proposal-overlay{
+  padding:16px;
+  background:rgba(20,28,25,.66);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+.proposal-dialog{
+  width:min(490px,calc(100vw - 32px));
+  height:min(475px,calc(100dvh - 32px));
+  min-height:0;
+  max-height:calc(100dvh - 32px);
+  aspect-ratio:490 / 475;
+  border:1px solid rgba(26,76,57,.14);
+  border-radius:22px;
+  background:#fff;
+  box-shadow:0 24px 80px rgba(0,0,0,.28);
+}
+.proposal-dialog-header{
+  flex:0 0 auto;
+  align-items:center;
+  gap:10px;
+  padding:20px 20px 13px;
+  border:0;
+  background:#fff;
+}
+.proposal-dialog-header h2{
+  max-width:none;
+  margin:0;
+  color:#087f6c;
+  font-family:'Iowan Old Style','Palatino Linotype',Baskerville,Georgia,serif;
+  font-size:clamp(22px,5vw,27px);
+  font-weight:600;
+  line-height:1.12;
+  letter-spacing:-.45px;
+}
+.proposal-header-actions{gap:8px}
+.proposal-contract-trigger,.proposal-close{
+  width:36px;
+  height:36px;
+  flex:0 0 36px;
+  border:1px solid rgba(8,127,108,.18);
+  background:#fff;
+  color:#087f6c;
+}
+.proposal-contract-trigger svg{width:17px;height:17px}
+.proposal-close{font-size:22px;color:#46564e}
+.proposal-dialog-body{
+  flex:1 1 auto;
+  min-height:0;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:8px 20px 17px;
+}
+.proposal-chat{
+  flex:1 1 auto;
+  min-height:0;
+  width:100%;
+  overflow-y:auto;
+  align-content:start;
+  gap:9px;
+  padding:13px;
+  border:1px solid rgba(8,127,108,.16);
+  border-radius:15px;
+  background:#fbfdfb;
+}
+.proposal-message{
+  max-width:100%;
+  padding:9px 11px;
+  border:0;
+  border-radius:11px;
+  background:#f0f7f2;
+  box-shadow:none;
+}
+.proposal-message.user{
+  max-width:88%;
+  background:#e6f3ed;
+  border:1px solid rgba(8,127,108,.12);
+}
+.proposal-message>span{font-size:8px;letter-spacing:.85px}
+.proposal-message p{font-size:12px;line-height:1.55}
+.proposal-chat-form{
+  flex:0 0 auto;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 40px;
+  gap:9px;
+  align-items:center;
+  padding:0;
+  background:#fff;
+}
+.proposal-chat-form textarea{
+  min-height:42px;
+  max-height:72px;
+  padding:11px 15px;
+  border:1px solid rgba(8,127,108,.2);
+  border-radius:24px;
+  background:#fff;
+  font-size:12px;
+  resize:none;
+}
+.proposal-chat-form .primary-button{
+  width:40px;
+  min-width:40px;
+  height:40px;
+  min-height:40px;
+  padding:0;
+  border-radius:50%;
+  background:#087f6c;
+  color:#fff;
+  font-size:0;
+}
+.proposal-chat-form .primary-button:after{content:"➤";font-size:17px}
+.proposal-chat-form .primary-button:disabled{opacity:.45}
+.proposal-dialog-footer{display:none}
+@media(max-width:650px){
+  .proposal-overlay{
+    padding:12px;
+    place-items:center;
+  }
+  .proposal-dialog{
+    width:min(490px,calc(100vw - 24px));
+    height:min(475px,calc(100dvh - 24px));
+    max-height:calc(100dvh - 24px);
+    min-height:0;
+    border-radius:20px;
+  }
+  .proposal-dialog-header{padding:17px 15px 11px}
+  .proposal-dialog-body{padding:7px 15px 14px;gap:9px}
+  .proposal-chat-form{grid-template-columns:minmax(0,1fr) 40px}
+  .proposal-chat-form .primary-button{width:40px;min-width:40px}
+  .proposal-message{max-width:100%}
+}
