@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { FormEvent, KeyboardEvent } from "react";
 
 type Quote = { priceCents:number; currency:"USD"; timelineDays:number; terms:string };
@@ -42,6 +43,18 @@ export default function ProposalFlow() {
   const tokenIssuedAt=useRef(0);
   const startingRef=useRef(false);
   const openedRef=useRef(false);
+
+  const openProposal = useCallback(() => {
+    openedRef.current=true;
+    setIntakeStarted(false);
+    setProposal({title:"New enquiry",problem:"Your message has not been sent yet.",scope:"Review your details, then choose Send enquiry to deliver it securely.",deliverables:[],reply:"Your enquiry window is open. Nothing is sent until you choose “Send enquiry”.",quote:null});
+    setMessages([{role:"assistant",content:"Your enquiry window is ready. Check the details on the page, then select “Send enquiry” below. Opening this window does not contact the server or require an API key."}]);
+    setChatError("");
+    setError("");
+    setOpen(true);
+  }, []);
+  const [portalReady,setPortalReady]=useState(false);
+  useEffect(()=>{setPortalReady(true);},[]);
 
   useEffect(()=>{
     if(!SITE_KEY) { setChallengeError("Security verification is not configured on this deployment. Please contact Tanisha."); return; }
@@ -144,15 +157,6 @@ export default function ProposalFlow() {
     return ()=>window.removeEventListener("workmate:open-enquiry",openEnquiry);
   },[openProposal]);
 
-  function openProposal() {
-    openedRef.current=true;
-    setIntakeStarted(false);
-    setProposal({title:"New enquiry",problem:"Your message has not been sent yet.",scope:"Review your details, then choose Send enquiry to deliver it securely.",deliverables:[],reply:"Your enquiry window is open. Nothing is sent until you choose “Send enquiry”.",quote:null});
-    setMessages([{role:"assistant",content:"Your enquiry window is ready. Check the details on the page, then select “Send enquiry” below. Opening this window does not contact the server or require an API key."}]);
-    setChatError("");
-    setError("");
-    setOpen(true);
-  }
 
   async function start() {
     if(startingRef.current) return;
@@ -270,7 +274,7 @@ export default function ProposalFlow() {
         <label>What would you like to automate?<textarea required minLength={5} maxLength={3000} rows={4} value={message} onChange={e=>{setMessage(e.target.value);setError("");}} placeholder="Example: When a customer emails a repair request, capture the details, check our team's availability and prepare a job for approval." /></label>
         <div className="contact-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
         <div className="proposal-security"><div ref={challenge} aria-label="Cloudflare security verification" />{challengeError?<span role="alert">{challengeError}</span>:null}</div>
-        <button className="primary-button" type="button" onClick={event=>{event.preventDefault();event.stopPropagation();openProposal();}}>Send message <span aria-hidden="true">→</span></button>
+        <button className="primary-button" type="button" onClick={openProposal}>Send message <span aria-hidden="true">→</span></button>
         {error?<p className="contact-feedback error" role="alert">{error}</p>:null}
         <small className="proposal-privacy">Your message is used to prepare this proposal. Do not include passwords, payment details or confidential customer records.</small>
       </div>
@@ -278,7 +282,7 @@ export default function ProposalFlow() {
       {proposal && !open?<button className="proposal-reopen" type="button" onClick={()=>setOpen(true)}>Continue your proposal →</button>:null}
 
       {celebrating?<div className="proposal-fireworks" aria-hidden="true">{Array.from({length:28},(_,i)=><span key={i} style={{left:`${(i*37)%100}%`,top:`${(i*61)%75}%`,animationDelay:`-${(i%7)*.4}s`}}>✦</span>)}</div>:null}
-      {open && proposal?<div className="proposal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
+      {open && proposal && portalReady ? createPortal(<div className="proposal-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
         <section className="proposal-dialog" role="dialog" aria-modal="true" aria-labelledby="proposal-title">
           <header className="proposal-dialog-header"><h2 id="proposal-title">{accepted?(accepted.priceCents===0?"Your demo is confirmed.":"Your automation is confirmed."):"Let’s scope your automation contract."}</h2><div className="proposal-header-actions"><button type="button" className="proposal-contract-trigger" aria-label="Open built contract" aria-expanded={contractOpen} aria-controls="proposal-contract-panel" title="Open your contract" onClick={()=>setContractOpen(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5.5V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5M9 10h6M9 14h6"/></svg></button><button type="button" className="proposal-close" aria-label="Close proposal" onClick={()=>setOpen(false)}>×</button></div></header>
           <div className="proposal-dialog-body">
@@ -294,7 +298,7 @@ export default function ProposalFlow() {
           </div>
           <footer className="proposal-dialog-footer"><span>Private proposal session · Saved for 30 days</span><button type="button" onClick={()=>setOpen(false)}>Close</button></footer>
         </section>
-      </div>:null}
+      </div>,document.body) : null}
     </div>
   );
 }
